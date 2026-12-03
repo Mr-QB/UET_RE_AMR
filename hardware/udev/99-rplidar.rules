@@ -1,0 +1,6 @@
+# Copied from https://github.com/Slamtec/rplidar_ros/blob/ros2/scripts/rplidar.rules
+#             (commit a429b2f)
+#
+# set the udev rule , make the device_port be fixed by rplidar
+#
+KERNEL=="ttyUSB*", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", MODE:="0777", SYMLINK+="rplidar"

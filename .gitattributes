@@ -1,0 +1,54 @@
+# Line endings (LF across platforms)
+*            text=auto eol=lf
+*.sh         text eol=lf
+*.py         text eol=lf
+*.c          text eol=lf
+*.cpp        text eol=lf
+*.h          text eol=lf
+*.hpp        text eol=lf
+*.ini        text eol=lf
+*.yaml       text eol=lf
+*.yml        text eol=lf
+*.xacro      text eol=lf
+*.urdf       text eol=lf
+*.sdf        text eol=lf
+*.world      text eol=lf
+
+# Hardware design files
+*.step       filter=lfs diff=lfs merge=lfs -text
+*.stp        filter=lfs diff=lfs merge=lfs -text
+*.f3d        filter=lfs diff=lfs merge=lfs -text
+*.dwg        filter=lfs diff=lfs merge=lfs -text
+*.dxf        filter=lfs diff=lfs merge=lfs -text
+
+# PCB files (KiCad)
+*.kicad_pcb  filter=lfs diff=lfs merge=lfs -text
+*.kicad_sch  filter=lfs diff=lfs merge=lfs -text
+
+# 3D meshes & Gazebo/RViz assets
+*.stl        filter=lfs diff=lfs merge=lfs -text
+*.dae        filter=lfs diff=lfs merge=lfs -text
+*.obj        filter=lfs diff=lfs merge=lfs -text
+*.glb        filter=lfs diff=lfs merge=lfs -text
+*.gltf       filter=lfs diff=lfs merge=lfs -text
+
+# ROS 2 bags, maps & point clouds
+*.bag        filter=lfs diff=lfs merge=lfs -text
+*.db3        filter=lfs diff=lfs merge=lfs -text
+*.mcap       filter=lfs diff=lfs merge=lfs -text
+*.pcd        filter=lfs diff=lfs merge=lfs -text
+*.ply        filter=lfs diff=lfs merge=lfs -text
+*.pgm        filter=lfs diff=lfs merge=lfs -text
+
+# Firmware binaries & archives
+*.hex        filter=lfs diff=lfs merge=lfs -text
+*.bin        filter=lfs diff=lfs merge=lfs -text
+*.elf        filter=lfs diff=lfs merge=lfs -text
+*.uf2        filter=lfs diff=lfs merge=lfs -text
+*.a          filter=lfs diff=lfs merge=lfs -text
+
+# Images & Media
+*.png        filter=lfs diff=lfs merge=lfs -text
+*.jpg        filter=lfs diff=lfs merge=lfs -text
+*.jpeg       filter=lfs diff=lfs merge=lfs -text
+*.mp4        filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,74 @@
+# CAD exports (use Git LFS if needed)
+# hardware/**/*.step
+# hardware/**/*.stp
+
+# Documentation build artifacts
+docs/_build/
+
+# ROS 2 and colcon
+ros2/build/
+ros2/install/
+ros2/log/
+ros2/.colcon_build_cache/
+
+# Isaac ROS assets and external dependencies
+ros2/isaac_ros_assets/
+ros2/third_party/
+
+# Firmware / PlatformIO
+firmware/**/build/
+firmware/**/.pio/
+firmware/**/.pioenvs/
+firmware/**/.piolibdeps/
+firmware/**/*.hex
+firmware/**/*.bin
+firmware/**/*.elf
+firmware/**/*.map
+
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+*.env.local
+docker/.env
+docker/.pkgxml/
+
+# C / C++ / CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.o
+*.a
+*.so
+*.out
+
+# Python
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+dist/
+build/
+venv/
+.venv/
+
+# OS and editor
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+**/.vscode/
+
+# Runtime logs and recorded data
+*.log
+logs/
+*.bag
+*.db3
+
+# Keep COLCON_IGNORE files tracked
+!**/COLCON_IGNORE

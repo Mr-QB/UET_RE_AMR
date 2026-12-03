@@ -1,0 +1,7 @@
+# Exclude all maps by default
+*.pgm
+*.yaml
+
+# Include required deployment maps
+!gd2.pgm
+!gd2.yaml
