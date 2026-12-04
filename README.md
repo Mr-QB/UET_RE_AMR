@@ -1,9 +1,40 @@
 # UET_RE_AMR — Autonomous Mobile Robot
 
-[![ROS2 Jazzy](https://img.shields.io/badge/ROS2-Jazzy-blue?logo=ros)](https://docs.ros.org/en/humble/)
+[![ROS2 Jazzy](https://img.shields.io/badge/ROS2-Jazzy-blue?logo=ros)](https://docs.ros.org/en/jazzy/)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 Autonomous Mobile Robot (AMR) project developed by the Department of Robotics, University of Engineering and Technology, Vietnam National University, Hanoi.
+
+---
+
+## Requirements
+
+Everything runs in Docker (ROS 2 Jazzy, Python 3.12, NVIDIA Isaac ROS); nothing else is installed on the host.
+
+| | Robot | Dev PC |
+|---|---|---|
+| Hardware | Jetson Orin NX | x86_64, NVIDIA GPU |
+| System | JetPack 7.2 | NVIDIA driver 595+ |
+| Disk | 128+ GB NVMe | 32+ GB free |
+
+On both:
+- `git-lfs`
+- [Docker Engine](https://docs.docker.com/engine/install/) and [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+
+Check a machine with `./amr doctor`.
+
+## Quick Start
+
+```bash
+git clone --recurse-submodules https://github.com/UET-RE/UET_RE_AMR.git
+cd UET_RE_AMR
+
+./amr setup     # udev rules, pull NVIDIA's image, build ours
+./amr build     # colcon build inside the container
+./amr run ros2 launch uet_amr_bringup amr_bringup.launch.py
+```
+
+Other commands: `./amr doctor` (check requirements), `./amr shell` (open a shell in the container), `./amr down` (remove it), `./amr` (usage).
 
 ---
 
@@ -11,13 +42,14 @@ Autonomous Mobile Robot (AMR) project developed by the Department of Robotics, U
 
 ```
 UET_RE_AMR/
+├── amr          # setup / build / run the robot software in Docker
 ├── ros2/src/
 ├── firmware/
 │   └── amr_hardware_interface/     # ESP32 UART bridge for sensors/status
 ├── hardware/    # udev rules, electrical schematics, PCB layouts, mechanical CAD designs
-├── docs/        # Setup and usage guides
-├── scripts/     # amr: the one entry point (setup/build/shell/run/down), lib/
-└── docker/      # Isaac ROS image layers, DDS settings, zenoh bridge, systemd unit
+├── docs/        # Guides
+├── scripts/     # helpers used by amr
+└── docker/      # Isaac ROS image layer and RMW settings
 ```
 
 ---
