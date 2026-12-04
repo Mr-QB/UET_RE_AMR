@@ -23,7 +23,7 @@ PACKAGE_XML_FILTER='<(buildtool_depend|build_depend|build_export_depend|depend|e
 
 # The workspace's package.xml files (relative to ros2/), without those under test/ folders.
 workspace_package_xmls() {
-  (cd "$REPO_ROOT/ros2" && find src -name package.xml -not -path '*/test/*' | LC_ALL=C sort)
+  (cd "$REPO_ROOT/ros2" && find -L src -name package.xml -not -path '*/test/*' | LC_ALL=C sort)
 }
 
 # Names of the workspace's own packages joined with '|' (a regex), so we can skip dependencies between them.

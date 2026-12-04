@@ -1,0 +1,10 @@
+# Numbers that more than one part of the robot has to agree on.
+# This is the one place to change them.
+#
+# After editing, run:   ./amr gen-config
+
+wheel_radius: 0.08255    # m
+wheel_separation: 0.45   # m, between the two wheels
+ticks_per_rev: 90        # hall ticks per wheel revolution
+baud_rate: 460800        # Jetson <-> ESP32 serial link
+command_timeout_ms: 100  # the ESP32 stops the robot after this long without a command

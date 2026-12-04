@@ -8,6 +8,7 @@ SCRIPTS="$ROOT/scripts"
 source "$SCRIPTS/lib/common.sh"
 source "$SCRIPTS/lib/host.sh"
 source "$SCRIPTS/lib/image.sh"
+source "$SCRIPTS/lib/config.sh"
 source "$SCRIPTS/lib/container.sh"
 source "$SCRIPTS/lib/doctor.sh"
 
@@ -19,6 +20,7 @@ Usage: ./amr [--rebuild] <command>
   setup          install the udev rules and build the image (safe to re-run)
   build          update the image if needed, then colcon build the workspace
   shell          open a shell in the container
+  gen-config     copy common/config.yaml into the C++ header (run it after editing the yaml)
   run <cmd...>   run a command in the container, e.g.
                    ./amr run ros2 launch uet_amr_bringup amr_bringup.launch.py
   down           remove the container (build/ and install/ stay on disk)
@@ -49,7 +51,10 @@ case "$command" in
   build)
     ensure_container
     info "Building the workspace..."
-    run_in_container 'colcon build --symlink-install --base-paths src --cmake-args -DCMAKE_BUILD_TYPE=Release'
+    # Only ROS itself is sourced here: with the workspace's install/ sourced as well, colcon warns
+    # that every package overrides itself.
+    CONTAINER_SETUP=$ROS_BASE_SETUP run_in_container \
+      'colcon build --symlink-install --base-paths src --cmake-args -DCMAKE_BUILD_TYPE=Release'
     ;;
   shell)
     ensure_container
@@ -61,6 +66,9 @@ case "$command" in
     ;;
   down)
     remove_container
+    ;;
+  gen-config)
+    generate_shared_config "$@"
     ;;
   *)
     usage

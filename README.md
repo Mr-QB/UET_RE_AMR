@@ -34,7 +34,7 @@ cd UET_RE_AMR
 ./amr run ros2 launch uet_amr_bringup amr_bringup.launch.py
 ```
 
-Other commands: `./amr doctor` (check requirements), `./amr shell` (open a shell in the container), `./amr down` (remove it), `./amr` (usage).
+Other commands: `./amr doctor` (check requirements), `./amr shell` (open a shell in the container), `./amr gen-config` (after editing `common/config.yaml`), `./amr down` (remove it), `./amr` (usage).
 
 ---
 
@@ -43,9 +43,13 @@ Other commands: `./amr doctor` (check requirements), `./amr shell` (open a shell
 ```
 UET_RE_AMR/
 ├── amr          # setup / build / run the robot software in Docker
+├── common/      # shared by the ESP32 firmware and ROS 2: config.yaml and the link protocol
 ├── ros2/src/
+│   ├── uet_amr_hardware/   # ros2_control plugin for the ESP32 link
+│   ├── uet_amr_bringup/    # robot description, controllers, launch
+│   └── uet_amr_protocol    # symlink to common/protocol/
 ├── firmware/
-│   └── amr_hardware_interface/     # ESP32 UART bridge for sensors/status
+│   └── uet_amr_hardware_interface/   # ESP32 firmware (PlatformIO)
 ├── hardware/    # udev rules, electrical schematics, PCB layouts, mechanical CAD designs
 ├── docs/        # Guides
 ├── scripts/     # helpers used by amr
