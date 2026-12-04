@@ -66,7 +66,8 @@ void test_sequence_tracking() {
     CHECK(t.track(901, &s).event == SeqEvent::kInOrder);
   }
   // The limits of the loss and reordering windows, written as the literal numbers from the
-  // specification (README section 4), so changing a constant cannot quietly move the test with it.
+  // specification (README, "Sequence numbers"), so changing a constant cannot quietly move the test
+  // with it.
   CHECK_EQ(uet_amr::kSeqMaxGap, 1000);
   CHECK_EQ(uet_amr::kSeqReorderWindow, 64);
   {

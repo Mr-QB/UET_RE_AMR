@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="944" height="252" viewBox="0 0 944 252" role="img" aria-labelledby="title desc">
+  <title id="title">FAST_FEEDBACK payload layout</title>
+  <desc id="desc">The 20-byte payload of FAST_FEEDBACK, drawn to scale: bytes 0-3 left encoder, bytes 4-7 right encoder, bytes 8-9 left wheel speed, bytes 10-11 right wheel speed, bytes 12-15 base status, bytes 16-17 applied command seq, bytes 18-19 command age.</desc>
+
+  <!--
+    Drawn to scale: 1 byte = 44.8 units, so the 20-byte payload is 896 units wide. Every divider
+    and offset label sits at x = 24 + 44.8 * (byte offset within the payload).
+  -->
+  <style>
+    .sans  { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif; }
+    .mono  { font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', Menlo, monospace; }
+    .name  { font-size: 12px; font-weight: 600; }
+    .small { font-size: 11.5px; font-weight: 400; }
+    .title { font-size: 14px; font-weight: 600; fill: #24292F; }
+    .hint  { font-size: 12.5px; fill: #57606A; }
+    .group { font-size: 11.5px; fill: #57606A; text-anchor: middle; }
+    .offset{ font-size: 11.5px; fill: #24292F; text-anchor: middle; }
+    .data  .name { fill: #14442F; }  .data .small { fill: #2B5D45; }
+    .spare .name, .spare .small { fill: #57606A; }
+  </style>
+
+  <defs>
+    <clipPath id="bar"><rect x="24" y="80" width="896" height="116" rx="5"/></clipPath>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="943" height="251" rx="6" fill="#FFFFFF" stroke="#D0D7DE"/>
+
+  <!-- title -->
+  <g class="sans">
+    <text class="title" x="24" y="30">FAST_FEEDBACK<tspan class="hint" dx="10" font-weight="400" font-size="12.5">type 0x81, ESP32 to Jetson</tspan></text>
+    <text class="hint" x="920" y="30" text-anchor="end">payload, 20 bytes (frame bytes 10-29)</text>
+  </g>
+
+  <!-- groups of related fields -->
+  <g class="sans">
+    <path d="M27 76V71H379.4V76" fill="none" stroke="#6E7781" stroke-width="1"/>
+    <text class="group" x="203.2" y="65">encoders</text>
+    <path d="M385.4 76V71H558.6V76" fill="none" stroke="#6E7781" stroke-width="1"/>
+    <text class="group" x="472" y="65">wheel speed</text>
+    <path d="M564.6 76V71H737.8V76" fill="none" stroke="#6E7781" stroke-width="1"/>
+    <text class="group" x="651.2" y="65">status</text>
+    <path d="M743.8 76V71H917V76" fill="none" stroke="#6E7781" stroke-width="1"/>
+    <text class="group" x="830.4" y="65">command echo</text>
+  </g>
+
+  <!-- the payload: one rectangle per field, inside a rounded outline -->
+  <g clip-path="url(#bar)" class="sans">
+    <g class="data">
+      <title>left encoder: bytes 0–3 (int32, hall ticks)</title>
+      <rect x="24" y="80" width="179.2" height="116" fill="#E1F0E8"/>
+      <text class="name" x="113.6" y="127" text-anchor="middle">left encoder</text>
+      <text class="small" x="113.6" y="142" text-anchor="middle">int32</text>
+      <text class="small" x="113.6" y="157" text-anchor="middle">hall ticks</text>
+    </g>
+    <g class="data">
+      <title>right encoder: bytes 4–7 (int32, hall ticks)</title>
+      <rect x="203.2" y="80" width="179.2" height="116" fill="#E1F0E8"/>
+      <text class="name" x="292.8" y="127" text-anchor="middle">right encoder</text>
+      <text class="small" x="292.8" y="142" text-anchor="middle">int32</text>
+      <text class="small" x="292.8" y="157" text-anchor="middle">hall ticks</text>
+    </g>
+    <g class="data">
+      <title>left wheel speed: bytes 8–9 (int16, mrad/s)</title>
+      <rect x="382.4" y="80" width="89.6" height="116" fill="#D3E9DD"/>
+      <text class="name" x="427.2" y="119.5" text-anchor="middle">left wheel</text>
+      <text class="name" x="427.2" y="134.5" text-anchor="middle">speed</text>
+      <text class="small" x="427.2" y="149.5" text-anchor="middle">int16</text>
+      <text class="small" x="427.2" y="164.5" text-anchor="middle">mrad/s</text>
+    </g>
+    <g class="data">
+      <title>right wheel speed: bytes 10–11 (int16, mrad/s)</title>
+      <rect x="472" y="80" width="89.6" height="116" fill="#D3E9DD"/>
+      <text class="name" x="516.8" y="119.5" text-anchor="middle">right wheel</text>
+      <text class="name" x="516.8" y="134.5" text-anchor="middle">speed</text>
+      <text class="small" x="516.8" y="149.5" text-anchor="middle">int16</text>
+      <text class="small" x="516.8" y="164.5" text-anchor="middle">mrad/s</text>
+    </g>
+    <g class="data">
+      <title>base status: bytes 12–15 (uint32, bit flags)</title>
+      <rect x="561.6" y="80" width="179.2" height="116" fill="#E1F0E8"/>
+      <text class="name" x="651.2" y="127" text-anchor="middle">base status</text>
+      <text class="small" x="651.2" y="142" text-anchor="middle">uint32</text>
+      <text class="small" x="651.2" y="157" text-anchor="middle">bit flags</text>
+    </g>
+    <g class="data">
+      <title>applied command seq: bytes 16–17 (uint16)</title>
+      <rect x="740.8" y="80" width="89.6" height="116" fill="#D3E9DD"/>
+      <text class="name" x="785.6" y="119.5" text-anchor="middle">applied</text>
+      <text class="name" x="785.6" y="134.5" text-anchor="middle">command</text>
+      <text class="name" x="785.6" y="149.5" text-anchor="middle">seq</text>
+      <text class="small" x="785.6" y="164.5" text-anchor="middle">uint16</text>
+    </g>
+    <g class="data">
+      <title>command age: bytes 18–19 (uint16, 0.1 ms)</title>
+      <rect x="830.4" y="80" width="89.6" height="116" fill="#D3E9DD"/>
+      <text class="name" x="875.2" y="119.5" text-anchor="middle">command</text>
+      <text class="name" x="875.2" y="134.5" text-anchor="middle">age</text>
+      <text class="small" x="875.2" y="149.5" text-anchor="middle">uint16</text>
+      <text class="small" x="875.2" y="164.5" text-anchor="middle">0.1 ms</text>
+    </g>
+  </g>
+
+  <!-- dividers: thin inside a group, stronger between groups and before reserved bytes -->
+  <line x1="203.2" y1="80" x2="203.2" y2="196" stroke="#7DB598" stroke-width="1"/>
+  <line x1="382.4" y1="80" x2="382.4" y2="196" stroke="#6E7781" stroke-width="1.5"/>
+  <line x1="472" y1="80" x2="472" y2="196" stroke="#7DB598" stroke-width="1"/>
+  <line x1="561.6" y1="80" x2="561.6" y2="196" stroke="#6E7781" stroke-width="1.5"/>
+  <line x1="740.8" y1="80" x2="740.8" y2="196" stroke="#6E7781" stroke-width="1.5"/>
+  <line x1="830.4" y1="80" x2="830.4" y2="196" stroke="#7DB598" stroke-width="1"/>
+  <rect x="24" y="80" width="896" height="116" rx="5" fill="none" stroke="#6E7781"/>
+
+  <!-- byte ruler: a small tick every byte, a long tick and the offset at each field boundary -->
+  <path d="M24 196v5 M68.8 196v5 M113.6 196v5 M158.4 196v5 M203.2 196v5 M248 196v5 M292.8 196v5 M337.6 196v5 M382.4 196v5 M427.2 196v5 M472 196v5 M516.8 196v5 M561.6 196v5 M606.4 196v5 M651.2 196v5 M696 196v5 M740.8 196v5 M785.6 196v5 M830.4 196v5 M875.2 196v5 M920 196v5" stroke="#B1B8C0" stroke-width="1" fill="none"/>
+  <path d="M24 196v12 M203.2 196v12 M382.4 196v12 M472 196v12 M561.6 196v12 M740.8 196v12 M830.4 196v12 M920 196v12" stroke="#57606A" stroke-width="1" fill="none"/>
+  <g class="mono">
+    <text class="offset" x="24" y="224">0</text>
+    <text class="offset" x="203.2" y="224">4</text>
+    <text class="offset" x="382.4" y="224">8</text>
+    <text class="offset" x="472" y="224">10</text>
+    <text class="offset" x="561.6" y="224">12</text>
+    <text class="offset" x="740.8" y="224">16</text>
+    <text class="offset" x="830.4" y="224">18</text>
+    <text class="offset" x="920" y="224">20</text>
+  </g>
+  <text class="sans hint" x="24" y="246" font-size="11.5">Numbers under the bar are byte offsets within the payload; add 10 for the offset in the frame.</text>
+</svg>

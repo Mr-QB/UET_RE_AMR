@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="944" height="222" viewBox="0 0 944 222" role="img" aria-labelledby="title desc">
+  <title id="title">UET AMR link protocol: frame layout</title>
+  <desc id="desc">A 32-byte frame drawn to scale. Bytes 0-1 SYNC, byte 2 VERSION, byte 3 TYPE, bytes 4-5 SEQ, bytes 6-9 TIMESTAMP, bytes 10-29 PAYLOAD, bytes 30-31 CRC-16.</desc>
+
+  <!--
+    Drawn to scale: 1 byte = 28 units, so the 32-byte bar is 896 units wide. Every vertical line and
+    every offset label sits at x = 24 + 28 * (byte offset).
+  -->
+  <style>
+    .sans  { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif; }
+    .mono  { font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', Menlo, monospace; }
+    .name  { font-size: 12.5px; font-weight: 600; }
+    .size  { font-size: 11.5px; font-weight: 400; }
+    .note  { font-size: 11.5px; font-weight: 400; }
+    .legend{ font-size: 12.5px; fill: #24292F; }
+    .hint  { font-size: 12.5px; fill: #57606A; }
+    .offset{ font-size: 11.5px; fill: #24292F; text-anchor: middle; }
+    .header .name { fill: #1B3557; }  .header .size, .header .note { fill: #35527A; }
+    .payload .name { fill: #14442F; }  .payload .size, .payload .note { fill: #2B5D45; }
+    .crc .name { fill: #5A3A08; }  .crc .size, .crc .note { fill: #744F12; }
+  </style>
+
+  <defs>
+    <clipPath id="bar"><rect x="24" y="46" width="896" height="112" rx="5"/></clipPath>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="943" height="221" rx="6" fill="#FFFFFF" stroke="#D0D7DE"/>
+
+  <!-- legend -->
+  <g class="sans">
+    <rect x="24" y="18" width="12" height="12" rx="2" fill="#DCE7F5" stroke="#8FA8CC"/>
+    <text class="legend" x="43" y="28.5">Header · 10 B</text>
+    <rect x="162" y="18" width="12" height="12" rx="2" fill="#E1F0E8" stroke="#7DB598"/>
+    <text class="legend" x="181" y="28.5">Payload · 20 B</text>
+    <rect x="300" y="18" width="12" height="12" rx="2" fill="#F7EAD6" stroke="#CDA062"/>
+    <text class="legend" x="319" y="28.5">CRC · 2 B</text>
+    <text class="hint" x="920" y="28.5" text-anchor="end">32 bytes · little-endian</text>
+  </g>
+
+  <!-- the frame: one rectangle per field, inside a rounded outline -->
+  <g clip-path="url(#bar)" class="sans">
+    <g class="header">
+      <title>SYNC: bytes 0–1 (2 B)</title>
+      <rect x="24" y="46" width="56" height="112" fill="#DCE7F5"/>
+      <text class="name" x="52" y="98" text-anchor="middle">SYNC</text>
+      <text class="size" x="52" y="115" text-anchor="middle">2 B</text>
+    </g>
+    <g class="header">
+      <title>VERSION: byte 2 (1 B)</title>
+      <rect x="80" y="46" width="28" height="112" fill="#DCE7F5"/>
+      <text class="size" transform="translate(98 56) rotate(-90)" text-anchor="end">1 B</text>
+      <text class="name" transform="translate(98.5 114) rotate(-90)" text-anchor="middle">VERSION</text>
+    </g>
+    <g class="header">
+      <title>TYPE: byte 3 (1 B)</title>
+      <rect x="108" y="46" width="28" height="112" fill="#DCE7F5"/>
+      <text class="size" transform="translate(126 56) rotate(-90)" text-anchor="end">1 B</text>
+      <text class="name" transform="translate(126.5 114) rotate(-90)" text-anchor="middle">TYPE</text>
+    </g>
+    <g class="header">
+      <title>SEQ: bytes 4–5 (2 B)</title>
+      <rect x="136" y="46" width="56" height="112" fill="#DCE7F5"/>
+      <text class="name" x="164" y="98" text-anchor="middle">SEQ</text>
+      <text class="size" x="164" y="115" text-anchor="middle">2 B</text>
+    </g>
+    <g class="header">
+      <title>TIMESTAMP: bytes 6–9 (4 B)</title>
+      <rect x="192" y="46" width="112" height="112" fill="#DCE7F5"/>
+      <text class="name" x="248" y="98" text-anchor="middle">TIMESTAMP</text>
+      <text class="size" x="248" y="115" text-anchor="middle">4 B</text>
+    </g>
+    <g class="payload">
+      <title>PAYLOAD: bytes 10–29 (20 B)</title>
+      <rect x="304" y="46" width="560" height="112" fill="#E1F0E8"/>
+      <text class="name" x="584" y="90" text-anchor="middle" font-size="16">PAYLOAD</text>
+      <text class="size" x="584" y="108" text-anchor="middle" font-size="12.5">20 B</text>
+      <text class="note" x="584" y="127" text-anchor="middle">message data, laid out according to the message type</text>
+    </g>
+    <g class="crc">
+      <title>CRC-16: bytes 30–31 (2 B)</title>
+      <rect x="864" y="46" width="56" height="112" fill="#F7EAD6"/>
+      <text class="name" x="892" y="98" text-anchor="middle">CRC-16</text>
+      <text class="size" x="892" y="115" text-anchor="middle">2 B</text>
+    </g>
+  </g>
+
+  <!-- dividers between fields; the two stronger ones separate header | payload | CRC -->
+  <line x1="80" y1="46" x2="80" y2="158" stroke="#8FA8CC" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="108" y1="46" x2="108" y2="158" stroke="#8FA8CC" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="136" y1="46" x2="136" y2="158" stroke="#8FA8CC" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="192" y1="46" x2="192" y2="158" stroke="#8FA8CC" stroke-width="1" shape-rendering="crispEdges"/>
+  <line x1="304" y1="46" x2="304" y2="158" stroke="#6E7781" stroke-width="1.5" shape-rendering="crispEdges"/>
+  <line x1="864" y1="46" x2="864" y2="158" stroke="#6E7781" stroke-width="1.5" shape-rendering="crispEdges"/>
+  <rect x="24" y="46" width="896" height="112" rx="5" fill="none" stroke="#6E7781"/>
+
+  <!-- byte ruler: a small tick every byte, a long tick and the offset at each field boundary -->
+  <path d="M24 158v5 M52 158v5 M80 158v5 M108 158v5 M136 158v5 M164 158v5 M192 158v5 M220 158v5 M248 158v5 M276 158v5 M304 158v5 M332 158v5 M360 158v5 M388 158v5 M416 158v5 M444 158v5 M472 158v5 M500 158v5 M528 158v5 M556 158v5 M584 158v5 M612 158v5 M640 158v5 M668 158v5 M696 158v5 M724 158v5 M752 158v5 M780 158v5 M808 158v5 M836 158v5 M864 158v5 M892 158v5 M920 158v5" stroke="#B1B8C0" stroke-width="1" fill="none" shape-rendering="crispEdges"/>
+  <path d="M24 158v12 M80 158v12 M108 158v12 M136 158v12 M192 158v12 M304 158v12 M864 158v12 M920 158v12" stroke="#57606A" stroke-width="1" fill="none" shape-rendering="crispEdges"/>
+  <g class="mono">
+    <text class="offset" x="24" y="186">0</text>
+    <text class="offset" x="80" y="186">2</text>
+    <text class="offset" x="108" y="186">3</text>
+    <text class="offset" x="136" y="186">4</text>
+    <text class="offset" x="192" y="186">6</text>
+    <text class="offset" x="304" y="186">10</text>
+    <text class="offset" x="864" y="186">30</text>
+    <text class="offset" x="920" y="186">32</text>
+  </g>
+  <text class="sans hint" x="24" y="208" font-size="11.5">Numbers under the bar are byte offsets from the start of the frame; 32 is its end.</text>
+</svg>

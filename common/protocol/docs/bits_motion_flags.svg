@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="944" height="256" viewBox="0 0 944 256" role="img" aria-labelledby="title desc">
+  <title id="title">flags: bit layout</title>
+  <desc id="desc">The 16-bit flags field, bit 15 on the left: bit 0 ENABLE, bit 1 BRAKE_HOLD, bit 2 CLEAR_FAULT, bit 3 SOFT_ESTOP, bit 4 SYNTHETIC, bits 5-15 reserved.</desc>
+
+  <!--
+    One column per bit, bit 15 on the left: bit b starts at x = 24 + 56 * (15 - b).
+  -->
+  <style>
+    .sans  { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif; }
+    .mono  { font-family: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', Menlo, monospace; }
+    .name  { font-size: 12px; font-weight: 600; }
+    .small { font-size: 11.5px; font-weight: 400; }
+    .title { font-size: 14px; font-weight: 600; fill: #24292F; font-family: ui-monospace, 'SF Mono', Consolas, 'Liberation Mono', monospace; }
+    .hint  { font-size: 12.5px; fill: #57606A; }
+    .bitno { font-size: 10.5px; fill: #57606A; text-anchor: middle; }
+    .mask  { font-size: 11px; fill: #2B5D45; text-anchor: middle; }
+    .data .name { fill: #14442F; }  .data .small { fill: #2B5D45; }
+    .spare .name, .spare .small { fill: #57606A; }
+  </style>
+
+  <defs>
+    <clipPath id="bar"><rect x="24" y="74" width="896" height="160" rx="5"/></clipPath>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="943" height="255" rx="6" fill="#FFFFFF" stroke="#D0D7DE"/>
+
+  <g class="sans">
+    <text class="title" x="24" y="30">flags<tspan class="hint" dx="10" font-weight="400" font-family="system-ui, sans-serif">uint16 in MOTION_COMMAND, payload bytes 10-11</tspan></text>
+    <text class="hint" x="920" y="30" text-anchor="end">bit 0 is the least significant bit</text>
+  </g>
+
+  <!-- bit numbers over the columns, with a small tick between columns -->
+  <g class="mono">
+    <text class="bitno" x="892" y="62">0</text>
+    <text class="bitno" x="836" y="62">1</text>
+    <text class="bitno" x="780" y="62">2</text>
+    <text class="bitno" x="724" y="62">3</text>
+    <text class="bitno" x="668" y="62">4</text>
+    <text class="bitno" x="612" y="62">5</text>
+    <text class="bitno" x="556" y="62">6</text>
+    <text class="bitno" x="500" y="62">7</text>
+    <text class="bitno" x="444" y="62">8</text>
+    <text class="bitno" x="388" y="62">9</text>
+    <text class="bitno" x="332" y="62">10</text>
+    <text class="bitno" x="276" y="62">11</text>
+    <text class="bitno" x="220" y="62">12</text>
+    <text class="bitno" x="164" y="62">13</text>
+    <text class="bitno" x="108" y="62">14</text>
+    <text class="bitno" x="52" y="62">15</text>
+  </g>
+  <path d="M24 68V74 M80 68V74 M136 68V74 M192 68V74 M248 68V74 M304 68V74 M360 68V74 M416 68V74 M472 68V74 M528 68V74 M584 68V74 M640 68V74 M696 68V74 M752 68V74 M808 68V74 M864 68V74 M920 68V74" stroke="#B1B8C0" stroke-width="1" fill="none"/>
+
+  <!-- the fields -->
+  <g clip-path="url(#bar)" class="sans">
+    <g class="data">
+      <title>bit 0: ENABLE</title>
+      <rect x="864" y="74" width="56" height="160" fill="#E1F0E8"/>
+      <text class="name" transform="translate(896 142) rotate(-90)" text-anchor="middle">ENABLE</text>
+      <text class="mono mask" x="892" y="225">0x01</text>
+    </g>
+    <g class="data">
+      <title>bit 1: BRAKE_HOLD</title>
+      <rect x="808" y="74" width="56" height="160" fill="#E1F0E8"/>
+      <text class="name" transform="translate(840 142) rotate(-90)" text-anchor="middle">BRAKE_HOLD</text>
+      <text class="mono mask" x="836" y="225">0x02</text>
+    </g>
+    <g class="data">
+      <title>bit 2: CLEAR_FAULT</title>
+      <rect x="752" y="74" width="56" height="160" fill="#E1F0E8"/>
+      <text class="name" transform="translate(784 142) rotate(-90)" text-anchor="middle">CLEAR_FAULT</text>
+      <text class="mono mask" x="780" y="225">0x04</text>
+    </g>
+    <g class="data">
+      <title>bit 3: SOFT_ESTOP</title>
+      <rect x="696" y="74" width="56" height="160" fill="#E1F0E8"/>
+      <text class="name" transform="translate(728 142) rotate(-90)" text-anchor="middle">SOFT_ESTOP</text>
+      <text class="mono mask" x="724" y="225">0x08</text>
+    </g>
+    <g class="data">
+      <title>bit 4: SYNTHETIC</title>
+      <rect x="640" y="74" width="56" height="160" fill="#E1F0E8"/>
+      <text class="name" transform="translate(672 142) rotate(-90)" text-anchor="middle">SYNTHETIC</text>
+      <text class="mono mask" x="668" y="225">0x10</text>
+    </g>
+    <g class="spare">
+      <title>bits 5-15: reserved</title>
+      <rect x="24" y="74" width="616" height="160" fill="#F0F2F5"/>
+      <text class="name" x="332" y="151" text-anchor="middle">reserved</text>
+      <text class="small" x="332" y="168" text-anchor="middle">bits 5-15</text>
+    </g>
+  </g>
+
+  <!-- dividers between fields; stronger next to reserved bits -->
+  <line x1="640" y1="74" x2="640" y2="234" stroke="#6E7781" stroke-width="1.5"/>
+  <line x1="696" y1="74" x2="696" y2="234" stroke="#7DB598" stroke-width="1"/>
+  <line x1="752" y1="74" x2="752" y2="234" stroke="#7DB598" stroke-width="1"/>
+  <line x1="808" y1="74" x2="808" y2="234" stroke="#7DB598" stroke-width="1"/>
+  <line x1="864" y1="74" x2="864" y2="234" stroke="#7DB598" stroke-width="1"/>
+  <rect x="24" y="74" width="896" height="160" rx="5" fill="none" stroke="#6E7781"/>
+</svg>
