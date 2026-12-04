@@ -34,7 +34,7 @@ cd UET_RE_AMR
 ./amr run ros2 launch uet_amr_bringup amr_bringup.launch.py
 ```
 
-Other commands: `./amr doctor` (check requirements), `./amr shell` (open a shell in the container), `./amr down` (remove it), `./amr` (usage).
+Other commands: `./amr doctor` (check requirements), `./amr shell` (open a shell in the container), `./amr gen-config` (after editing `common/config.yaml`), `./amr down` (remove it), `./amr` (usage).
 
 ---
 

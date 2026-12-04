@@ -65,8 +65,9 @@ start_container() {
     # ros2/ as the workspace, RMW and domain, display (RViz), and the host's time zone.
     -v "$REPO_ROOT/ros2:$WORKSPACE" -w "$WORKSPACE" -e ISAAC_ROS_WS="$WORKSPACE"
     # common/ holds the protocol, which is a ROS package too (ros2/src/uet_amr_protocol is a symlink
-    # to ../../common/protocol), and config.yaml.
+    # to ../../common/protocol), and config.yaml. Its build checks config.hpp with scripts/gen_config.py.
     -v "$REPO_ROOT/common:/workspaces/common:ro"
+    -v "$REPO_ROOT/scripts:/workspaces/scripts:ro"
     --env-file "$ENV_FILE"
     -e DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix
     -v /dev:/dev -v /etc/localtime:/etc/localtime:ro

@@ -33,21 +33,24 @@ set_target_properties(uet_amr_protocol PROPERTIES
   CXX_EXTENSIONS OFF
   POSITION_INDEPENDENT_CODE ON)
 # The shared settings live one level up (common/config.yaml) and are copied into config.hpp by
-# common/tools/gen_config.py. Refuse to build with a header that is out of date, so the C++ and the
+# scripts/gen_config.py (./amr gen-config). Refuse to build with a header that is out of date, so the C++ and the
 # ROS configuration (read from the YAML) can never disagree. Resolve the real path, so this also
 # works when colcon reaches this folder through the symlink in ros2/src.
 get_filename_component(protocol_real_dir "${CMAKE_CURRENT_SOURCE_DIR}" REALPATH)
 set(common_dir "${protocol_real_dir}/..")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${common_dir}/config.yaml")
+set(gen_config_script "${common_dir}/../scripts/gen_config.py")
 find_package(Python3 QUIET COMPONENTS Interpreter)
-if(Python3_FOUND)
+if(Python3_FOUND AND EXISTS "${gen_config_script}")
   execute_process(
-    COMMAND ${Python3_EXECUTABLE} -B "${common_dir}/tools/gen_config.py" --check
+    COMMAND ${Python3_EXECUTABLE} -B "${gen_config_script}" --check
     RESULT_VARIABLE config_check_result
     ERROR_VARIABLE config_check_message)
   if(NOT config_check_result EQUAL 0)
     message(FATAL_ERROR "${config_check_message}")
   endif()
+else()
+  message(WARNING "Cannot check that config.hpp matches config.yaml: no Python 3 or no ${gen_config_script}")
 endif()
 
 # The embedded targets build without exceptions and RTTI; build the library the same way here so a
@@ -88,7 +91,7 @@ if(UET_AMR_PROTOCOL_BUILD_TESTS)
     add_test(NAME golden_vectors_up_to_date
       COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/gen_golden.py --check)
     add_test(NAME config_header_up_to_date
-      COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../tools/gen_config.py --check)
+      COMMAND ${Python3_EXECUTABLE} ${gen_config_script} --check)
   endif()
 endif()
 

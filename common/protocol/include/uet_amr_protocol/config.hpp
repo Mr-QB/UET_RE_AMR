@@ -2,7 +2,7 @@
  * @file config.hpp
  * @brief The robot's shared settings. GENERATED from common/config.yaml: do not edit.
  *
- * Change a number in common/config.yaml and run common/tools/gen_config.py.
+ * Change a number in common/config.yaml and run ./amr gen-config.
  */
 
 #ifndef UET_AMR_PROTOCOL__CONFIG_HPP_

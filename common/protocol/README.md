@@ -240,7 +240,6 @@ What the tests prove:
 ```
 common/
 ├── config.yaml                the shared numbers (wheel size, baud rate): the only place to edit them
-├── tools/gen_config.py        copies config.yaml into the C++ header below
 └── protocol/
     ├── include/uet_amr_protocol/
     │   ├── uet_amr_protocol.hpp   include this one to get everything

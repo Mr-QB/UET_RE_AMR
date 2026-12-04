@@ -6,8 +6,10 @@ read it at run time, so this writes them into
 common/protocol/include/uet_amr_protocol/config.hpp, which is committed so that every build sees
 the same file.
 
-    gen_config.py            rewrite config.hpp
-    gen_config.py --check    exit 1 if config.hpp does not match config.yaml
+Run it through the launcher, which needs no Python on the host:
+
+    ./amr gen-config            rewrite config.hpp
+    ./amr gen-config --check    exit 1 if config.hpp does not match config.yaml
 
 Only the Python standard library is used, so config.yaml stays a flat list of "name: number" lines.
 """
@@ -15,7 +17,8 @@ import re
 import sys
 from pathlib import Path
 
-COMMON = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent
+COMMON = ROOT / "common"
 CONFIG = COMMON / "config.yaml"
 HEADER = COMMON / "protocol" / "include" / "uet_amr_protocol" / "config.hpp"
 
@@ -27,6 +30,12 @@ KEYS = {
     "baud_rate": ("kBaudRate", "int", "Jetson <-> ESP32 serial link"),
 }
 
+
+def rel(path: Path) -> str:
+    """A path from the repo root, so messages read the same on the host and in a container."""
+    return str(path.relative_to(ROOT))
+
+
 LINE = re.compile(r"^([a-z_]+):\s*([0-9.]+)\s*(#.*)?$")
 
 
@@ -37,14 +46,14 @@ def read_config() -> dict:
             continue
         match = LINE.match(line)
         if not match:
-            sys.exit(f"{CONFIG}:{number}: expected 'name: number', got: {line!r}")
+            sys.exit(f"{rel(CONFIG)}:{number}: expected 'name: number', got: {line!r}")
         name, value = match.group(1), match.group(2)
         if name not in KEYS:
-            sys.exit(f"{CONFIG}:{number}: unknown setting '{name}' (known: {', '.join(KEYS)})")
+            sys.exit(f"{rel(CONFIG)}:{number}: unknown setting '{name}' (known: {', '.join(KEYS)})")
         values[name] = value
     missing = [name for name in KEYS if name not in values]
     if missing:
-        sys.exit(f"{CONFIG}: missing {', '.join(missing)}")
+        sys.exit(f"{rel(CONFIG)}: missing {', '.join(missing)}")
     return values
 
 
@@ -54,7 +63,7 @@ def render(values: dict) -> str:
         " * @file config.hpp",
         " * @brief The robot's shared settings. GENERATED from common/config.yaml: do not edit.",
         " *",
-        " * Change a number in common/config.yaml and run common/tools/gen_config.py.",
+        " * Change a number in common/config.yaml and run ./amr gen-config.",
         " */",
         "",
         "#ifndef UET_AMR_PROTOCOL__CONFIG_HPP_",
@@ -77,12 +86,12 @@ def main() -> int:
     text = render(read_config())
     if "--check" in sys.argv:
         if not HEADER.exists() or HEADER.read_text() != text:
-            print(f"{HEADER} does not match {CONFIG}: run common/tools/gen_config.py",
+            print(f"{rel(HEADER)} does not match {rel(CONFIG)}: run ./amr gen-config",
                   file=sys.stderr)
             return 1
         return 0
     HEADER.write_text(text)
-    print(f"wrote {HEADER}")
+    print(f"wrote {rel(HEADER)}")
     return 0
 
 
