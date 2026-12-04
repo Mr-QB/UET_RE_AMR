@@ -1,0 +1,7 @@
+<library path="uet_amr_hardware">
+  <class name="uet_amr_hardware/UetAmrSystem"
+         type="uet_amr_hardware::UetAmrSystem"
+         base_class_type="hardware_interface::SystemInterface">
+    <description>Two-wheel base behind the UET AMR ESP32 gateway (UET AMR link protocol).</description>
+  </class>
+</library>

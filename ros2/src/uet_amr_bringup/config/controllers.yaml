@@ -1,0 +1,36 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100  # Hz; one command is sent to the ESP32 per cycle
+
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+
+    diff_drive_controller:
+      type: diff_drive_controller/DiffDriveController
+
+diff_drive_controller:
+  ros__parameters:
+    left_wheel_names: ["left_wheel_joint"]
+    right_wheel_names: ["right_wheel_joint"]
+
+    # wheel_radius and wheel_separation come from config/robot_geometry.yaml, which is generated from
+    # common/config.yaml (the launch file loads both files).
+    # Calibration measured on the real robot (field test, 8 Nov 2026; carried over from the old setup).
+    wheel_separation_multiplier: 0.993
+    left_wheel_radius_multiplier: 1.0282
+    right_wheel_radius_multiplier: 1.0298
+
+    odom_frame_id: odom
+    base_frame_id: base_link
+    enable_odom_tf: true  # turn off when a localization node publishes odom -> base_link
+    publish_rate: 50.0
+    open_loop: false
+    position_feedback: true  # the hardware reports wheel positions
+    cmd_vel_timeout: 0.5  # s; the base stops this long after the last velocity command
+
+    linear.x.has_velocity_limits: true
+    linear.x.max_velocity: 0.7  # m/s
+    linear.x.min_velocity: -0.7
+    angular.z.has_velocity_limits: true
+    angular.z.max_velocity: 1.0  # rad/s
+    angular.z.min_velocity: -1.0

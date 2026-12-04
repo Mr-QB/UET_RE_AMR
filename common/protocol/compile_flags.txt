@@ -1,0 +1,5 @@
+-Iinclude
+-std=c++17
+-xc++
+-Wall
+-Wextra

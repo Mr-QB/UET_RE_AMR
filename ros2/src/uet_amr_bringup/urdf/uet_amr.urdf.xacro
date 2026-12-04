@@ -1,0 +1,59 @@
+<?xml version="1.0"?>
+<!--
+  Minimal description of the UET AMR base: a body and two driven wheels, plus the ros2_control block
+  that connects the wheels to the ESP32 (uet_amr_hardware).
+
+  The wheel radius and separation are not written here: they are read from robot_geometry.yaml, which is
+  generated from common/config.yaml (the one place that defines them).
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="uet_amr">
+  <xacro:arg name="serial_port" default="/dev/esp32"/>
+  <xacro:arg name="geometry_file" default="$(find uet_amr_bringup)/config/robot_geometry.yaml"/>
+
+  <xacro:property name="geometry" value="${xacro.load_yaml('$(arg geometry_file)')['diff_drive_controller']['ros__parameters']}"/>
+  <xacro:property name="wheel_radius" value="${geometry['wheel_radius']}"/>
+  <xacro:property name="wheel_separation" value="${geometry['wheel_separation']}"/>
+  <xacro:property name="wheel_width" value="0.05"/>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 ${wheel_radius + 0.1}"/>
+      <geometry><box size="0.6 0.4 0.2"/></geometry>
+    </visual>
+  </link>
+
+  <xacro:macro name="wheel" params="name side">
+    <link name="${name}_link">
+      <visual>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </visual>
+    </link>
+    <joint name="${name}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_link"/>
+      <origin xyz="0 ${side * wheel_separation / 2} ${wheel_radius}"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:wheel name="left_wheel" side="1"/>
+  <xacro:wheel name="right_wheel" side="-1"/>
+
+  <ros2_control name="uet_amr" type="system">
+    <hardware>
+      <plugin>uet_amr_hardware/UetAmrSystem</plugin>
+      <param name="serial_port">$(arg serial_port)</param>
+    </hardware>
+    <joint name="left_wheel_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+    <joint name="right_wheel_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+</robot>

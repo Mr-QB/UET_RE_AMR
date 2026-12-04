@@ -1,0 +1,12 @@
+{
+  "name": "uet_amr_protocol",
+  "version": "1.0.0",
+  "description": "UET AMR link protocol: 32-byte binary frames between the Jetson and the ESP32",
+  "license": "MIT",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "includeDir": "include",
+    "srcDir": "src"
+  }
+}

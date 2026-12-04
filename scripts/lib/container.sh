@@ -6,7 +6,8 @@
 CONTAINER_NAME=uet_amr_dev
 WORKSPACE=/workspaces/isaac_ros-dev                  # where ros2/ appears inside the container
 ENV_FILE="$REPO_ROOT/docker/amr.env"
-ROS_SETUP='source /opt/ros/jazzy/setup.bash; [ -f install/setup.bash ] && source install/setup.bash'
+ROS_BASE_SETUP='source /opt/ros/jazzy/setup.bash'
+ROS_SETUP="$ROS_BASE_SETUP; [ -f install/setup.bash ] && source install/setup.bash"
 ROUTER_COMMAND='exec ros2 run rmw_zenoh_cpp rmw_zenohd'
 
 
@@ -63,6 +64,9 @@ start_container() {
 
     # ros2/ as the workspace, RMW and domain, display (RViz), and the host's time zone.
     -v "$REPO_ROOT/ros2:$WORKSPACE" -w "$WORKSPACE" -e ISAAC_ROS_WS="$WORKSPACE"
+    # common/ holds the protocol, which is a ROS package too (ros2/src/uet_amr_protocol is a symlink
+    # to ../../common/protocol), and config.yaml.
+    -v "$REPO_ROOT/common:/workspaces/common:ro"
     --env-file "$ENV_FILE"
     -e DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix
     -v /dev:/dev -v /etc/localtime:/etc/localtime:ro
@@ -105,11 +109,12 @@ ensure_container() {
 # --- Using -------------------------------------------------------------------------------------------
 
 # Run a shell snippet in the container, with ROS sourced and the workspace as working directory.
+# The workspace's own install/ is sourced too, unless CONTAINER_SETUP says otherwise.
 # $1 is the snippet; any further arguments reach it as "$@".
 run_in_container() {
   local tty_flag=-i
   [ -t 0 ] && tty_flag=-it
-  docker exec $tty_flag -w "$WORKSPACE" "$CONTAINER_NAME" bash -c "$ROS_SETUP; $1" _ "${@:2}"
+  docker exec $tty_flag -w "$WORKSPACE" "$CONTAINER_NAME" bash -c "${CONTAINER_SETUP:-$ROS_SETUP}; $1" _ "${@:2}"
 }
 
 remove_container() {

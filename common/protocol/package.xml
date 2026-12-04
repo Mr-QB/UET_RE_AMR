@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>uet_amr_protocol</name>
+  <version>0.1.0</version>
+  <description>UET AMR link protocol: fixed 32-byte binary frames between the Jetson and the ESP32. Plain C++17, no ROS dependency; this file only lets colcon build and install it.</description>
+  <maintainer email="uet-amr@example.com">UET Robotics</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

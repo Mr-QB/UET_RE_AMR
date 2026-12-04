@@ -1,0 +1,12 @@
+# Numbers that more than one part of the robot has to agree on.
+# This is the one place to change them.
+#
+# After editing, run:   python3 common/tools/gen_config.py
+# It rewrites common/protocol/include/uet_amr_protocol/config.hpp, which the ESP32 firmware and
+# the ROS packages build against. The ROS configuration (controller and URDF) is made from this
+# file during the build.
+
+wheel_radius: 0.08255   # m
+wheel_separation: 0.45  # m, between the two wheels
+ticks_per_rev: 90       # hall ticks per wheel revolution
+baud_rate: 460800       # Jetson <-> ESP32 serial link

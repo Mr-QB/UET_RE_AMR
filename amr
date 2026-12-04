@@ -49,7 +49,10 @@ case "$command" in
   build)
     ensure_container
     info "Building the workspace..."
-    run_in_container 'colcon build --symlink-install --base-paths src --cmake-args -DCMAKE_BUILD_TYPE=Release'
+    # Only ROS itself is sourced here: with the workspace's install/ sourced as well, colcon warns
+    # that every package overrides itself.
+    CONTAINER_SETUP=$ROS_BASE_SETUP run_in_container \
+      'colcon build --symlink-install --base-paths src --cmake-args -DCMAKE_BUILD_TYPE=Release'
     ;;
   shell)
     ensure_container
