@@ -21,9 +21,4 @@ NamespaceIndentation: None
 
 # Includes
 IncludeBlocks: Regroup
-SortIncludes:
-  Enabled: true
-  IgnoreCase: false
-  IgnoreExtension: false
-  Natural: false
-  FilesBeforeFolders: false
+SortIncludes: CaseSensitive

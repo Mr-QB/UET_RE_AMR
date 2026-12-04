@@ -33,15 +33,14 @@ struct Bench {
     return Link::Clock::time_point(std::chrono::milliseconds(1000 + ms));
   }
 
-  // command: send a motion command every 10 ms while ms < command_until_ms
+  // command: send a command every 10 ms while ms < command_until_ms
   void run(int from_ms, int to_ms, int linear_mm_s, int angular_mrad_s, int command_until_ms) {
     for (int ms = from_ms; ms < to_ms; ++ms) {
       esp32.step(static_cast<std::uint32_t>(ms) * 1000u);
       if (ms % 10 == 0 && ms < command_until_ms) {
-        uet_amr::MotionCommand command;
-        command.linear_mm_s = linear_mm_s;
-        command.angular_mrad_s = angular_mrad_s;
-        command.timeout_ms = 100;
+        uet_amr::Command command;
+        command.linear_mm_s = static_cast<std::int16_t>(linear_mm_s);
+        command.angular_mrad_s = static_cast<std::int16_t>(angular_mrad_s);
         command.flags = uet_amr::command_flag::kEnable;
         link.send(command, at(ms));
       }
@@ -79,11 +78,11 @@ TEST(Link, MovesTheBaseAndReportsItBack) {
   ASSERT_TRUE(bench.link.feedback().has_value());
   const auto& feedback = *bench.link.feedback();
   const double wheel_mrad_s = 1000.0 * (linear_mm_s / 1000.0) / uet_amr::config::kWheelRadiusM;
-  EXPECT_NEAR(feedback.left_velocity_mrad_s, wheel_mrad_s, 15.0);
-  EXPECT_NEAR(feedback.right_velocity_mrad_s, wheel_mrad_s, 15.0);
+  EXPECT_NEAR(feedback.left_speed_mrad_s, wheel_mrad_s, 15.0);
+  EXPECT_NEAR(feedback.right_speed_mrad_s, wheel_mrad_s, 15.0);
   EXPECT_GT(feedback.left_ticks, 20);
   EXPECT_LT(feedback.left_ticks, 35);
-  EXPECT_NE(feedback.base_status & uet_amr::base_status::kMotorsEnabled, 0u);
+  EXPECT_NE(feedback.status & uet_amr::status::kMotorsEnabled, 0u);
 
   // No frame was damaged or lost on a clean link.
   EXPECT_EQ(bench.link.stats().crc_errors, 0u);
@@ -95,9 +94,10 @@ TEST(Link, MovesTheBaseAndReportsItBack) {
   EXPECT_LT(bench.link.round_trip_us(), 30000);
   EXPECT_GE(bench.link.frames_sent(), 55u);
 
-  // Telemetry arrives too.
-  ASSERT_TRUE(bench.link.telemetry().has_value());
-  EXPECT_EQ(bench.link.telemetry()->battery_mv, 36000);
+  // The battery and temperature are in every feedback.
+  EXPECT_EQ(feedback.battery_mv, 36000u);
+  EXPECT_EQ(feedback.battery_ma, 1200);
+  EXPECT_EQ(feedback.temperature_c, 30);
 }
 
 TEST(Link, TurnsInPlaceWithOppositeWheels) {
@@ -106,23 +106,21 @@ TEST(Link, TurnsInPlaceWithOppositeWheels) {
   bench.run(0, 600, 0, 1000, 600);  // 1 rad/s counter-clockwise
 
   const auto& feedback = *bench.link.feedback();
-  EXPECT_LT(feedback.left_velocity_mrad_s, -1000);
-  EXPECT_GT(feedback.right_velocity_mrad_s, 1000);
-  EXPECT_NEAR(feedback.left_velocity_mrad_s, -feedback.right_velocity_mrad_s, 20);
+  EXPECT_LT(feedback.left_speed_mrad_s, -1000);
+  EXPECT_GT(feedback.right_speed_mrad_s, 1000);
+  EXPECT_NEAR(feedback.left_speed_mrad_s, -feedback.right_speed_mrad_s, 20);
 }
 
 TEST(Link, TheBaseStopsWhenCommandsStop) {
   Bench bench;
   ASSERT_TRUE(bench.open());
   bench.run(0, 400, 400, 0, 400);  // drive, then fall silent
-  ASSERT_GT(bench.link.feedback()->left_velocity_mrad_s, 3000);
+  ASSERT_GT(bench.link.feedback()->left_speed_mrad_s, 3000);
 
   bench.run(400, 900, 400, 0, 400);  // 500 ms of silence
   const auto& feedback = *bench.link.feedback();
-  EXPECT_LT(std::abs(feedback.left_velocity_mrad_s), 50);
-  EXPECT_NE(feedback.base_status & uet_amr::base_status::kCommandTimeout, 0u);
-  EXPECT_EQ(bench.link.telemetry()->system_status & uet_amr::system_status::kStateMask,
-            static_cast<std::uint16_t>(uet_amr::GatewayState::kCommandStale));
+  EXPECT_LT(std::abs(feedback.left_speed_mrad_s), 50);
+  EXPECT_NE(feedback.status & uet_amr::status::kCommandTimeout, 0u);
 }
 
 TEST(Link, NeverAcceptsDamagedData) {

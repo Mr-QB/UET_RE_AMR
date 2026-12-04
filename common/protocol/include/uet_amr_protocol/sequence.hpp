@@ -14,7 +14,6 @@ struct LinkStats {
   std::uint32_t frames_total = 0;     // 32-byte candidates that started with a sync word
   std::uint32_t frames_valid = 0;     // of those: passed every check
   std::uint32_t crc_errors = 0;       // corrupted (or a false sync in noise)
-  std::uint32_t invalid_frames = 0;   // CRC fine, but unknown version or packet type
   std::uint32_t bytes_discarded = 0;  // bytes skipped while looking for a sync word
   std::uint32_t seq_lost = 0;         // frames missing, summed over all gaps
   std::uint32_t seq_gap_events = 0;   // number of separate gaps

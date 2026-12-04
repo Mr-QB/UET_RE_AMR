@@ -17,7 +17,6 @@ bool Link::open(const std::string& path, int baud, std::string& error) {
   }
   parser_.reset();
   feedback_.reset();
-  telemetry_.reset();
   sent_ = {};
   have_applied_ = false;
   round_trip_us_ = -1;
@@ -46,13 +45,11 @@ bool Link::poll(Clock::time_point now) {
   return true;
 }
 
-bool Link::send(uet_amr::MotionCommand command, Clock::time_point now) {
+bool Link::send(const uet_amr::Command& command, Clock::time_point now) {
   uet_amr::Frame frame;
-  frame.type = uet_amr::Type::kMotionCommand;
   frame.seq = tx_seq_++;
   frame.timestamp_us = static_cast<std::uint32_t>(
       std::chrono::duration_cast<std::chrono::microseconds>(now.time_since_epoch()).count());
-  command.origin_seq = frame.seq;
   frame.payload = command.pack();
 
   Sent& slot = sent_[frame.seq & 0xFF];
@@ -74,35 +71,24 @@ void Link::handle(const uet_amr::Received& rx, Clock::time_point now) {
     return;
   }
 
-  switch (rx.frame.type) {
-    case uet_amr::Type::kFastFeedback: {
-      if (rx.seq_event == SeqEvent::kFirst || rx.seq_event == SeqEvent::kPeerReset) {
-        ++feedback_epoch_;
-      }
-      const auto feedback = uet_amr::FastFeedback::unpack(rx.frame.payload);
-      feedback_ = feedback;
-      feedback_time_ = now;
-      ++feedback_count_;
+  if (rx.seq_event == SeqEvent::kFirst || rx.seq_event == SeqEvent::kPeerReset) {
+    ++feedback_epoch_;
+  }
+  const auto feedback = uet_amr::Feedback::unpack(rx.frame.payload);
+  feedback_ = feedback;
+  feedback_time_ = now;
+  ++feedback_count_;
 
-      // The first feedback that reports a command as applied gives the round trip.
-      const Sent& slot = sent_[feedback.applied_cmd_seq & 0xFF];
-      if (slot.valid && slot.seq == feedback.applied_cmd_seq &&
-          (!have_applied_ || feedback.applied_cmd_seq != last_applied_seq_)) {
-        const auto total =
-            std::chrono::duration_cast<std::chrono::microseconds>(now - slot.time).count();
-        round_trip_us_ = std::max<std::int64_t>(0, total - 100LL * feedback.cmd_age_100us);
-        max_round_trip_us_ = std::max(max_round_trip_us_, round_trip_us_);
-        last_applied_seq_ = feedback.applied_cmd_seq;
-        have_applied_ = true;
-      }
-      break;
-    }
-    case uet_amr::Type::kSlowTelemetry:
-      telemetry_ = uet_amr::SlowTelemetry::unpack(rx.frame.payload);
-      telemetry_time_ = now;
-      break;
-    default:
-      break;  // config responses are not used yet; frames for the ESP32 would be a wiring mistake
+  // The first feedback that reports a command as applied gives the round trip.
+  const Sent& slot = sent_[feedback.command_seq & 0xFF];
+  if (slot.valid && slot.seq == feedback.command_seq &&
+      (!have_applied_ || feedback.command_seq != last_applied_seq_)) {
+    const auto total =
+        std::chrono::duration_cast<std::chrono::microseconds>(now - slot.time).count();
+    round_trip_us_ = std::max<std::int64_t>(0, total);
+    max_round_trip_us_ = std::max(max_round_trip_us_, round_trip_us_);
+    last_applied_seq_ = feedback.command_seq;
+    have_applied_ = true;
   }
 }
 

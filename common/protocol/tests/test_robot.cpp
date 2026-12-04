@@ -50,8 +50,8 @@ void test_robot_geometry() {
 
   // Body velocity to wheels and back is exact to the protocol's resolution.
   for (int i = 0; i < 100000; ++i) {
-    const robot::Velocity in{static_cast<std::int32_t>(rng.next() % 4001) - 2000,
-                             static_cast<std::int32_t>(rng.next() % 6001) - 3000};
+    const robot::Velocity in{static_cast<std::int16_t>(static_cast<int>(rng.next() % 4001) - 2000),
+                             static_cast<std::int16_t>(static_cast<int>(rng.next() % 6001) - 3000)};
     double l2 = 0.0, r2 = 0.0;
     robot::to_wheels(in, l2, r2);
     const robot::Velocity out = robot::to_body(l2, r2);
@@ -66,5 +66,7 @@ void test_robot_geometry() {
 
   // Huge input saturates instead of overflowing.
   v = robot::to_body(1e12, 1e12);
-  CHECK_EQ(v.linear_mm_s, INT32_MAX);
+  CHECK_EQ(v.linear_mm_s, INT16_MAX);
+  v = robot::to_body(-1e12, -1e12);
+  CHECK_EQ(v.linear_mm_s, INT16_MIN);
 }

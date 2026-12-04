@@ -6,7 +6,6 @@
  * optional) in the <hardware> block of the URDF:
  *   serial_port         /dev/esp32
  *   baud_rate           common/config.yaml
- *   command_timeout_ms  100    how long the ESP32 may keep running a command that is not renewed
  *   feedback_timeout_ms 200    feedback older than this is treated as lost
  *   left_joint          left_wheel_joint
  *   right_joint         right_wheel_joint
@@ -51,7 +50,6 @@ class UetAmrSystem : public hardware_interface::SystemInterface {
   Link link_;
   std::string serial_port_;
   int baud_rate_ = uet_amr::config::kBaudRate;
-  std::uint16_t command_timeout_ms_ = 100;
   std::chrono::milliseconds feedback_timeout_{200};
 
   // One driven wheel. The velocity interface name is shared by its state and its command.

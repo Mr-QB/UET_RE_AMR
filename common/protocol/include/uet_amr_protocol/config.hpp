@@ -23,6 +23,9 @@ inline constexpr int kTicksPerRev = 90;
 // Jetson <-> ESP32 serial link.
 inline constexpr int kBaudRate = 460800;
 
+// The ESP32 stops the robot after this long without a command.
+inline constexpr int kCommandTimeoutMs = 100;
+
 }  // namespace config
 }  // namespace uet_amr
 

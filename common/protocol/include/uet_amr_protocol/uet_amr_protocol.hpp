@@ -1,17 +1,19 @@
 /**
  * @file uet_amr_protocol.hpp
- * @brief UET AMR link protocol: fixed 32-byte binary frames between the Jetson and the ESP32.
+ * @brief UET AMR link protocol: two messages in fixed 32-byte binary frames between the Jetson and
+ * the ESP32.
  *
  * Include this one header to use the whole library. The same files are used by the ESP32 firmware
  * and by the ROS 2 hardware interface, so both ends always agree on the bytes.
  *
- *  - frame.hpp:      encode() / decode(): build and check one frame (sync word, version, CRC-16)
- *  - payloads.hpp:   MotionCommand, FastFeedback, SlowTelemetry, ConfigCommand, ConfigResponse,
- *                    each with pack() and unpack() to and from the 20-byte payload
+ *  - frame.hpp:      encode() / decode(): build and check one frame (sync word, CRC-16)
+ *  - payloads.hpp:   Command (Jetson to ESP32) and Feedback (ESP32 to Jetson), each with pack()
+ *                    and unpack() to and from the 22-byte payload
  *  - parser.hpp:     Parser: finds frames in a raw serial byte stream, recovers from noise
- *  - sequence.hpp:   SeqTracker and LinkStats: detect lost or repeated packets, count errors
+ *  - sequence.hpp:   SeqTracker and LinkStats: detect lost or repeated frames, count errors
  *  - timestamp.hpp:  helpers for the 32-bit microsecond clock wrapping, and for timeouts
- *  - config.hpp:     shared settings (wheel size, baud rate), generated from common/config.yaml
+ *  - config.hpp:     shared settings (wheel size, baud rate, command timeout), generated from
+ * common/config.yaml
  *  - robot.hpp:      wheel speeds <-> body velocity
  *
  * To send: fill in a payload struct, put pack() into a Frame, call encode(), write the bytes.

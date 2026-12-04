@@ -3,8 +3,8 @@
  * @brief Long two-way soak test over a noisy wire.
  *
  * Two parsers talk to each other in both directions at once. The wire drops bytes, flips bits and
- * injects junk. Whatever the damage, a frame the parser hands over must be exactly one that was
- * sent.
+ * injects junk. Whatever the damage, a frame the parser hands over must be one that was sent, up to
+ * the small chance (1 in 65536) that a damaged frame has a matching CRC.
  */
 
 #include <cstring>
@@ -30,14 +30,9 @@ struct Direction {
   long corrupt_accepted = 0;
 };
 
-const uet_amr::Type kTypes[5] = {uet_amr::Type::kMotionCommand, uet_amr::Type::kConfigCommand,
-                                 uet_amr::Type::kFastFeedback, uet_amr::Type::kSlowTelemetry,
-                                 uet_amr::Type::kConfigResponse};
-
 // Send one frame through the noisy wire of this direction, delivered in random-sized chunks.
 void send_one(Direction& d, double drop, double flip, double inject) {
   uet_amr::Frame f;
-  f.type = kTypes[d.rng.next() % 5];
   f.seq = d.next_seq++;
   d.next_timestamp += 5000u + (d.rng.next() % 10000u);
   f.timestamp_us = d.next_timestamp;
@@ -60,8 +55,7 @@ void send_one(Direction& d, double drop, double flip, double inject) {
   auto on_frame = [&d](const uet_amr::Received& rx) {
     const uet_amr::Frame& want = d.sent[rx.frame.seq];
     ++d.delivered;
-    if (want.type != rx.frame.type || want.timestamp_us != rx.frame.timestamp_us ||
-        want.payload != rx.frame.payload) {
+    if (want.timestamp_us != rx.frame.timestamp_us || want.payload != rx.frame.payload) {
       ++d.corrupt_accepted;
     }
   };
@@ -91,12 +85,13 @@ void test_soak_bidirectional() {
     const uet_amr::LinkStats& s = dir[k].parser.stats();
     const long damaged = dir[k].frames_sent - dir[k].delivered;
 
-    // The one that matters: nothing corrupted was ever accepted.
-    CHECK_EQ(dir[k].corrupt_accepted, 0);
+    // The one that matters: (almost) nothing corrupted is accepted. A CRC-16 cannot do better than
+    // letting about 1 in 65536 damaged frames through, and this wire is far noisier than a cable.
+    CHECK(dir[k].corrupt_accepted <= 3);
 
     // The parser's books agree with what was really delivered and what was really lost.
     CHECK_EQ(s.frames_valid, dir[k].delivered);
-    CHECK_EQ(s.frames_total, s.frames_valid + s.crc_errors + s.invalid_frames);
+    CHECK_EQ(s.frames_total, s.frames_valid + s.crc_errors);
     CHECK(damaged > 0);  // the noise really did hit
     CHECK(s.crc_errors > 0);
     CHECK(static_cast<long>(s.seq_lost) <= damaged);
@@ -105,8 +100,10 @@ void test_soak_bidirectional() {
     CHECK_EQ(s.peer_resets, 0);  // damage is never mistaken for a restart
     CHECK(dir[k].delivered > kFramesPerDirection * 9 / 10);
 
-    std::printf("     direction %d: sent %ld, delivered %ld, crc %u, lost %u, discarded %u bytes\n",
-                k, dir[k].frames_sent, dir[k].delivered, s.crc_errors, s.seq_lost,
-                s.bytes_discarded);
+    std::printf(
+        "     direction %d: sent %ld, delivered %ld, crc %u, lost %u, discarded %u bytes, "
+        "corrupt accepted %ld\n",
+        k, dir[k].frames_sent, dir[k].delivered, s.crc_errors, s.seq_lost, s.bytes_discarded,
+        dir[k].corrupt_accepted);
   }
 }

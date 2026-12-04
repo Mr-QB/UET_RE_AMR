@@ -20,7 +20,6 @@ using hardware_interface::return_type;
 namespace {
 constexpr std::chrono::seconds kReopenPeriod{1};
 constexpr std::chrono::seconds kDiagnosticsPeriod{1};
-constexpr std::chrono::seconds kTelemetryFreshFor{5};
 
 diagnostic_msgs::msg::KeyValue key_value(const std::string& key, const std::string& value) {
   diagnostic_msgs::msg::KeyValue kv;
@@ -28,6 +27,41 @@ diagnostic_msgs::msg::KeyValue key_value(const std::string& key, const std::stri
   kv.value = value;
   return kv;
 }
+
+// The names of the status flags that are set, for example "e-stop, overcurrent".
+std::string describe_status(std::uint16_t status) {
+  namespace flag = uet_amr::status;
+  static const struct {
+    std::uint16_t bit;
+    const char* name;
+  } kFlags[] = {
+      {flag::kEstop, "e-stop"},
+      {flag::kCommandTimeout, "command timeout"},
+      {flag::kOvercurrent, "overcurrent"},
+      {flag::kOvertemperature, "overtemperature"},
+      {flag::kBatteryLow, "battery low"},
+      {flag::kBaseLinkLost, "motor base link lost"},
+      {flag::kLeftHallFault, "left hall fault"},
+      {flag::kLeftStalled, "left stalled"},
+      {flag::kRightHallFault, "right hall fault"},
+      {flag::kRightStalled, "right stalled"},
+  };
+  std::string text;
+  for (const auto& entry : kFlags) {
+    if (status & entry.bit) {
+      text += (text.empty() ? "" : ", ");
+      text += entry.name;
+    }
+  }
+  return text;
+}
+
+// Faults that need attention now; low battery and a command timeout are only warnings.
+constexpr std::uint16_t kErrorFlags =
+    uet_amr::status::kEstop | uet_amr::status::kOvercurrent | uet_amr::status::kOvertemperature |
+    uet_amr::status::kBaseLinkLost | uet_amr::status::kLeftHallFault |
+    uet_amr::status::kLeftStalled | uet_amr::status::kRightHallFault |
+    uet_amr::status::kRightStalled;
 
 std::string to_fixed(double value, int digits = 2) {
   std::ostringstream out;
@@ -52,8 +86,6 @@ UetAmrSystem::CallbackReturn UetAmrSystem::on_init(
   try {
     serial_port_ = parameter("serial_port", "/dev/esp32");
     baud_rate_ = std::stoi(parameter("baud_rate", std::to_string(uet_amr::config::kBaudRate)));
-    command_timeout_ms_ = static_cast<std::uint16_t>(
-        std::clamp(std::stoi(parameter("command_timeout_ms", "100")), 20, 1000));
     feedback_timeout_ = std::chrono::milliseconds(
         std::clamp(std::stoi(parameter("feedback_timeout_ms", "200")), 20, 5000));
   } catch (const std::exception& e) {
@@ -78,8 +110,8 @@ UetAmrSystem::CallbackReturn UetAmrSystem::on_init(
   right_.position = right + "/position";
   right_.velocity = right + "/velocity";
 
-  RCLCPP_INFO(get_logger(), "UET AMR hardware: port %s at %d baud, command timeout %d ms",
-              serial_port_.c_str(), baud_rate_, command_timeout_ms_);
+  RCLCPP_INFO(get_logger(), "UET AMR hardware: port %s at %d baud", serial_port_.c_str(),
+              baud_rate_);
   return CallbackReturn::SUCCESS;
 }
 
@@ -106,9 +138,7 @@ UetAmrSystem::CallbackReturn UetAmrSystem::on_activate(const rclcpp_lifecycle::S
 UetAmrSystem::CallbackReturn UetAmrSystem::on_deactivate(const rclcpp_lifecycle::State&) {
   // Tell the ESP32 to stop now, instead of letting it find out from the silence.
   if (link_.is_open()) {
-    uet_amr::MotionCommand stop;
-    stop.timeout_ms = command_timeout_ms_;
-    link_.send(stop, Clock::now());
+    link_.send(uet_amr::Command(), Clock::now());  // zero velocity, motors not enabled
   }
   return CallbackReturn::SUCCESS;
 }
@@ -174,8 +204,8 @@ void UetAmrSystem::update_joint_states(Clock::time_point now) {
 
   set_state(left_.position, left_.angle_rad);
   set_state(right_.position, right_.angle_rad);
-  set_state(left_.velocity, feedback->left_velocity_mrad_s / 1000.0);
-  set_state(right_.velocity, feedback->right_velocity_mrad_s / 1000.0);
+  set_state(left_.velocity, feedback->left_speed_mrad_s / 1000.0);
+  set_state(right_.velocity, feedback->right_speed_mrad_s / 1000.0);
 }
 
 return_type UetAmrSystem::read(const rclcpp::Time&, const rclcpp::Duration&) {
@@ -206,10 +236,9 @@ return_type UetAmrSystem::write(const rclcpp::Time&, const rclcpp::Duration&) {
   const auto body =
       uet_amr::robot::to_body(wheel_command(left_.velocity), wheel_command(right_.velocity));
 
-  uet_amr::MotionCommand command;
+  uet_amr::Command command;
   command.linear_mm_s = body.linear_mm_s;
   command.angular_mrad_s = body.angular_mrad_s;
-  command.timeout_ms = command_timeout_ms_;
   command.flags = uet_amr::command_flag::kEnable;
   if (!link_.send(command, Clock::now())) {
     RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 2000, "Could not write to %s",
@@ -228,12 +257,19 @@ void UetAmrSystem::publish_diagnostics(Clock::time_point now) {
   DiagnosticStatus status;
   status.name = "uet_amr_hardware: ESP32 link";
   status.hardware_id = serial_port_;
+  const std::uint16_t flags = link_.feedback().has_value() ? link_.feedback()->status : 0;
   if (!link_.is_open()) {
     status.level = DiagnosticStatus::ERROR;
     status.message = "serial port not open";
   } else if (!feedback_fresh_) {
     status.level = DiagnosticStatus::ERROR;
     status.message = "no feedback from the ESP32";
+  } else if (flags & kErrorFlags) {
+    status.level = DiagnosticStatus::ERROR;
+    status.message = describe_status(flags);
+  } else if (flags & (uet_amr::status::kBatteryLow | uet_amr::status::kCommandTimeout)) {
+    status.level = DiagnosticStatus::WARN;
+    status.message = describe_status(flags);
   } else if (link_.stats().crc_errors > 0 || link_.stats().seq_lost > 0) {
     status.level = DiagnosticStatus::OK;
     status.message = "connected (some frames were damaged or lost since start)";
@@ -251,27 +287,17 @@ void UetAmrSystem::publish_diagnostics(Clock::time_point now) {
   status.values.push_back(key_value("frames_sent", std::to_string(link_.frames_sent())));
   status.values.push_back(key_value("frames_received", std::to_string(stats.frames_valid)));
   status.values.push_back(key_value("frames_corrupt", std::to_string(stats.crc_errors)));
-  status.values.push_back(key_value("frames_invalid", std::to_string(stats.invalid_frames)));
   status.values.push_back(key_value("frames_lost", std::to_string(stats.seq_lost)));
   status.values.push_back(key_value("frames_duplicate", std::to_string(stats.duplicates)));
   status.values.push_back(key_value("round_trip_ms", to_fixed(link_.round_trip_us() / 1000.0, 2)));
   status.values.push_back(
       key_value("round_trip_max_ms", to_fixed(link_.max_round_trip_us() / 1000.0, 2)));
-  const bool telemetry_fresh =
-      link_.telemetry().has_value() && (now - link_.telemetry_time()) <= kTelemetryFreshFor;
-  if (telemetry_fresh) {
-    const auto& telemetry = link_.telemetry();
-    status.values.push_back(key_value("battery_V", to_fixed(telemetry->battery_mv / 1000.0)));
-    status.values.push_back(key_value("current_A", to_fixed(telemetry->current_10ma / 100.0)));
-    status.values.push_back(
-        key_value("temperature_C", to_fixed(telemetry->temperature_0p1c / 10.0, 1)));
-    status.values.push_back(key_value(
-        "gateway_state", std::to_string(static_cast<int>(
-                             uet_amr::system_status::gateway_state(telemetry->system_status)))));
-    status.values.push_back(key_value("fault_flags", std::to_string(telemetry->fault_flags)));
-    status.values.push_back(
-        key_value("esp32_rx_errors", std::to_string(telemetry->jetson_rx_errors)));
-    status.values.push_back(key_value("base_rx_lost", std::to_string(telemetry->base_rx_lost)));
+  if (feedback_fresh_) {
+    const auto& feedback = *link_.feedback();
+    status.values.push_back(key_value("battery_V", to_fixed(feedback.battery_mv / 1000.0)));
+    status.values.push_back(key_value("current_A", to_fixed(feedback.battery_ma / 1000.0)));
+    status.values.push_back(key_value("temperature_C", std::to_string(feedback.temperature_c)));
+    status.values.push_back(key_value("status", describe_status(flags)));
   }
 
   diagnostic_msgs::msg::DiagnosticArray array;

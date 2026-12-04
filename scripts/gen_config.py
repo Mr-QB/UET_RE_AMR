@@ -28,6 +28,7 @@ KEYS = {
     "wheel_separation": ("kWheelSeparationM", "double", "metres, between the two wheels"),
     "ticks_per_rev": ("kTicksPerRev", "int", "hall ticks per wheel revolution"),
     "baud_rate": ("kBaudRate", "int", "Jetson <-> ESP32 serial link"),
+    "command_timeout_ms": ("kCommandTimeoutMs", "int", "the ESP32 stops the robot after this long without a command"),
 }
 
 

@@ -41,10 +41,6 @@ bool Parser::candidate_complete(Received& rx) {
       length_ = 0;
       return true;
     }
-    case Status::kBadVersion:
-    case Status::kBadType:
-      ++stats_.invalid_frames;
-      break;
     case Status::kBadCrc:
     case Status::kBadSync:  // cannot happen: the buffer always starts with a sync word
     default:

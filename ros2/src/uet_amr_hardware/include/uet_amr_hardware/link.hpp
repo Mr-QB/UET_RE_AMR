@@ -34,14 +34,14 @@ class Link {
   bool poll(Clock::time_point now);
 
   /**
-   * @brief Send a motion command. The sequence number is assigned here and also stored in
-   *        command.origin_seq, so the ESP32 can report which command it is executing.
+   * @brief Send a command. The frame's sequence number is assigned here; the ESP32 reports it back
+   *        in Feedback::command_seq once it has applied the command.
    * @return false if the port is closed or a write failed
    */
-  bool send(uet_amr::MotionCommand command, Clock::time_point now);
+  bool send(const uet_amr::Command& command, Clock::time_point now);
 
-  /// Latest FAST_FEEDBACK, if any has arrived since open().
-  const std::optional<uet_amr::FastFeedback>& feedback() const {
+  /// Latest feedback, if any has arrived since open().
+  const std::optional<uet_amr::Feedback>& feedback() const {
     return feedback_;
   }
 
@@ -59,14 +59,6 @@ class Link {
     return feedback_time_;
   }
 
-  const std::optional<uet_amr::SlowTelemetry>& telemetry() const {
-    return telemetry_;
-  }
-
-  Clock::time_point telemetry_time() const {
-    return telemetry_time_;
-  }
-
   const uet_amr::LinkStats& stats() const {
     return parser_.stats();
   }
@@ -75,8 +67,9 @@ class Link {
     return frames_sent_;
   }
 
-  /// Round trip from sending a command to seeing it reported back, minus the time it waited at the
-  /// ESP32 (microseconds). Negative until the first measurement.
+  /// Time from sending a command until the feedback that first reports it as applied
+  /// (microseconds). It includes the wait for the ESP32's next feedback, up to one cycle. Negative
+  /// until the first measurement.
   std::int64_t round_trip_us() const {
     return round_trip_us_;
   }
@@ -99,12 +92,10 @@ class Link {
   std::uint16_t tx_seq_ = 0;
   std::uint32_t frames_sent_ = 0;
 
-  std::optional<uet_amr::FastFeedback> feedback_;
+  std::optional<uet_amr::Feedback> feedback_;
   std::uint64_t feedback_count_ = 0;
   std::uint32_t feedback_epoch_ = 0;
   Clock::time_point feedback_time_{};
-  std::optional<uet_amr::SlowTelemetry> telemetry_;
-  Clock::time_point telemetry_time_{};
 
   std::array<Sent, 256> sent_{};
   std::uint16_t last_applied_seq_ = 0;

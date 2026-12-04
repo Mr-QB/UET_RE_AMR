@@ -1,6 +1,6 @@
 /**
  * @file payloads.cpp
- * @brief pack() and unpack() of every payload: the byte layout of each packet type.
+ * @brief pack() and unpack() of the two messages: the byte layout of the payload.
  */
 
 #include "uet_amr_protocol/payloads.hpp"
@@ -11,125 +11,87 @@ namespace uet_amr {
 
 using detail::get_i16;
 using detail::get_i32;
+using detail::get_i8;
 using detail::get_u16;
 using detail::get_u32;
 using detail::put_i16;
 using detail::put_i32;
 using detail::put_u16;
-using detail::put_u32;
 
-// MotionCommand: i32 linear, i32 angular, u16 timeout, u16 flags, u16 origin_seq, 6 reserved.
-Payload MotionCommand::pack() const {
+namespace {
+
+// Round a mV or mA value to the nearest step, halves away from zero, and keep it inside 12 bits.
+std::uint32_t voltage_steps(std::uint32_t mv) {
+  const std::uint32_t steps = (mv + kBatteryVoltageStepMv / 2) / kBatteryVoltageStepMv;
+  return steps > 0xFFFu ? 0xFFFu : steps;
+}
+
+std::int32_t current_steps(std::int32_t ma) {
+  const std::int32_t half = kBatteryCurrentStepMa / 2;
+  const std::int32_t steps =
+      ma >= 0 ? (ma + half) / kBatteryCurrentStepMa : -((-ma + half) / kBatteryCurrentStepMa);
+  return steps > 2047 ? 2047 : (steps < -2048 ? -2048 : steps);
+}
+
+}  // namespace
+
+// Command: i16 linear, i16 angular, u8 flags, 17 reserved.
+Payload Command::pack() const {
   Payload p{};
-  put_i32(&p[0], linear_mm_s);
-  put_i32(&p[4], angular_mrad_s);
-  put_u16(&p[8], timeout_ms);
-  put_u16(&p[10], flags);
-  put_u16(&p[12], origin_seq);
+  put_i16(&p[0], linear_mm_s);
+  put_i16(&p[2], angular_mrad_s);
+  p[4] = flags;
   return p;
 }
 
-MotionCommand MotionCommand::unpack(const Payload& p) {
-  MotionCommand c;
-  c.linear_mm_s = get_i32(&p[0]);
-  c.angular_mrad_s = get_i32(&p[4]);
-  c.timeout_ms = get_u16(&p[8]);
-  c.flags = get_u16(&p[10]);
-  c.origin_seq = get_u16(&p[12]);
+Command Command::unpack(const Payload& p) {
+  Command c;
+  c.linear_mm_s = get_i16(&p[0]);
+  c.angular_mrad_s = get_i16(&p[2]);
+  c.flags = p[4];
   return c;
 }
 
-// FastFeedback: i32 left, i32 right, i16 left_vel, i16 right_vel, u32 status, u16 ack, u16 age.
-Payload FastFeedback::pack() const {
+// Feedback: i32 left, i32 right, i16 left speed, i16 right speed, 24-bit battery (voltage in the
+// low 12 bits, current in the high 12), i8 temperature, u16 status, u16 command seq, 2 reserved.
+Payload Feedback::pack() const {
   Payload p{};
   put_i32(&p[0], left_ticks);
   put_i32(&p[4], right_ticks);
-  put_i16(&p[8], left_velocity_mrad_s);
-  put_i16(&p[10], right_velocity_mrad_s);
-  put_u32(&p[12], base_status);
-  put_u16(&p[16], applied_cmd_seq);
-  put_u16(&p[18], cmd_age_100us);
+  put_i16(&p[8], left_speed_mrad_s);
+  put_i16(&p[10], right_speed_mrad_s);
+
+  const std::uint32_t battery =
+      voltage_steps(battery_mv) |
+      ((static_cast<std::uint32_t>(current_steps(battery_ma)) & 0xFFFu) << 12);
+  p[12] = static_cast<std::uint8_t>(battery & 0xFFu);
+  p[13] = static_cast<std::uint8_t>((battery >> 8) & 0xFFu);
+  p[14] = static_cast<std::uint8_t>((battery >> 16) & 0xFFu);
+
+  p[15] = static_cast<std::uint8_t>(temperature_c);
+  put_u16(&p[16], status);
+  put_u16(&p[18], command_seq);
   return p;
 }
 
-FastFeedback FastFeedback::unpack(const Payload& p) {
-  FastFeedback f;
+Feedback Feedback::unpack(const Payload& p) {
+  Feedback f;
   f.left_ticks = get_i32(&p[0]);
   f.right_ticks = get_i32(&p[4]);
-  f.left_velocity_mrad_s = get_i16(&p[8]);
-  f.right_velocity_mrad_s = get_i16(&p[10]);
-  f.base_status = get_u32(&p[12]);
-  f.applied_cmd_seq = get_u16(&p[16]);
-  f.cmd_age_100us = get_u16(&p[18]);
+  f.left_speed_mrad_s = get_i16(&p[8]);
+  f.right_speed_mrad_s = get_i16(&p[10]);
+
+  const std::uint32_t battery = static_cast<std::uint32_t>(p[12]) |
+                                (static_cast<std::uint32_t>(p[13]) << 8) |
+                                (static_cast<std::uint32_t>(p[14]) << 16);
+  const std::int32_t current = static_cast<std::int32_t>((battery >> 12) & 0xFFFu);
+  f.battery_mv = (battery & 0xFFFu) * kBatteryVoltageStepMv;
+  f.battery_ma = (current >= 0x800 ? current - 0x1000 : current) * kBatteryCurrentStepMa;
+
+  f.temperature_c = get_i8(&p[15]);
+  f.status = get_u16(&p[16]);
+  f.command_seq = get_u16(&p[18]);
   return f;
-}
-
-// SlowTelemetry: u16 mV, i16 10mA, i16 0.1C, u16 status, u32 faults, u16, u16, 4 reserved.
-Payload SlowTelemetry::pack() const {
-  Payload p{};
-  put_u16(&p[0], battery_mv);
-  put_i16(&p[2], current_10ma);
-  put_i16(&p[4], temperature_0p1c);
-  put_u16(&p[6], system_status);
-  put_u32(&p[8], fault_flags);
-  put_u16(&p[12], jetson_rx_errors);
-  put_u16(&p[14], base_rx_lost);
-  return p;
-}
-
-SlowTelemetry SlowTelemetry::unpack(const Payload& p) {
-  SlowTelemetry t;
-  t.battery_mv = get_u16(&p[0]);
-  t.current_10ma = get_i16(&p[2]);
-  t.temperature_0p1c = get_i16(&p[4]);
-  t.system_status = get_u16(&p[6]);
-  t.fault_flags = get_u32(&p[8]);
-  t.jetson_rx_errors = get_u16(&p[12]);
-  t.base_rx_lost = get_u16(&p[14]);
-  return t;
-}
-
-// ConfigCommand: u8 target, u8 op, u16 param, i32 value, 12 reserved.
-Payload ConfigCommand::pack() const {
-  Payload p{};
-  p[0] = static_cast<std::uint8_t>(target);
-  p[1] = static_cast<std::uint8_t>(op);
-  put_u16(&p[2], param_id);
-  put_i32(&p[4], value);
-  return p;
-}
-
-ConfigCommand ConfigCommand::unpack(const Payload& p) {
-  ConfigCommand c;
-  c.target = static_cast<Target>(p[0]);
-  c.op = static_cast<ConfigOp>(p[1]);
-  c.param_id = get_u16(&p[2]);
-  c.value = get_i32(&p[4]);
-  return c;
-}
-
-// ConfigResponse: u8 target, u8 op, u16 param, i32 value, u8 status, 1 pad, u16 request_seq, 8
-// reserved.
-Payload ConfigResponse::pack() const {
-  Payload p{};
-  p[0] = static_cast<std::uint8_t>(target);
-  p[1] = static_cast<std::uint8_t>(op);
-  put_u16(&p[2], param_id);
-  put_i32(&p[4], value);
-  p[8] = static_cast<std::uint8_t>(status);
-  put_u16(&p[10], request_seq);
-  return p;
-}
-
-ConfigResponse ConfigResponse::unpack(const Payload& p) {
-  ConfigResponse r;
-  r.target = static_cast<Target>(p[0]);
-  r.op = static_cast<ConfigOp>(p[1]);
-  r.param_id = get_u16(&p[2]);
-  r.value = get_i32(&p[4]);
-  r.status = static_cast<ConfigStatus>(p[8]);
-  r.request_seq = get_u16(&p[10]);
-  return r;
 }
 
 }  // namespace uet_amr

@@ -13,10 +13,8 @@ namespace {
 
 using Bytes = std::vector<std::uint8_t>;
 
-uet_amr::Wire make_frame(uet_amr::Type type, std::uint16_t seq, std::uint32_t timestamp,
-                         std::uint8_t fill) {
+uet_amr::Wire make_frame(std::uint16_t seq, std::uint32_t timestamp, std::uint8_t fill) {
   uet_amr::Frame f;
-  f.type = type;
   f.seq = seq;
   f.timestamp_us = timestamp;
   for (std::size_t i = 0; i < f.payload.size(); ++i) {
@@ -44,8 +42,8 @@ std::vector<uet_amr::Received> feed_all(uet_amr::Parser& parser, const Bytes& by
 // place.
 void test_parser_stream() {
   Bytes stream;
-  append(stream, make_frame(uet_amr::Type::kMotionCommand, 10, 100, 0x11));
-  append(stream, make_frame(uet_amr::Type::kFastFeedback, 11, 200, 0x22));
+  append(stream, make_frame(10, 100, 0x11));
+  append(stream, make_frame(11, 200, 0x22));
 
   for (std::size_t split = 0; split <= stream.size(); ++split) {
     uet_amr::Parser parser;
@@ -60,7 +58,6 @@ void test_parser_stream() {
     CHECK_EQ(got[0].frame.seq, 10);
     CHECK_EQ(got[0].frame.timestamp_us, 100);
     CHECK_EQ(got[1].frame.seq, 11);
-    CHECK(got[1].frame.type == uet_amr::Type::kFastFeedback);
     CHECK(got[1].seq_event == uet_amr::SeqEvent::kInOrder);
     CHECK_EQ(parser.stats().frames_valid, 2);
     CHECK_EQ(parser.stats().bytes_discarded, 0);
@@ -69,7 +66,7 @@ void test_parser_stream() {
   // Many frames in one read, and one byte at a time.
   Bytes many;
   for (std::uint16_t i = 0; i < 10; ++i) {
-    append(many, make_frame(uet_amr::Type::kSlowTelemetry, i, 0, static_cast<std::uint8_t>(i)));
+    append(many, make_frame(i, 0, static_cast<std::uint8_t>(i)));
   }
   uet_amr::Parser all_at_once;
   const auto got = feed_all(all_at_once, many);
@@ -86,9 +83,9 @@ void test_parser_stream() {
 
 // Damage must cost only the damaged frame, never the ones around it.
 void test_parser_recovery() {
-  const uet_amr::Wire a = make_frame(uet_amr::Type::kMotionCommand, 1, 10, 0x01);
-  const uet_amr::Wire b = make_frame(uet_amr::Type::kMotionCommand, 2, 20, 0x02);
-  const uet_amr::Wire c = make_frame(uet_amr::Type::kMotionCommand, 3, 30, 0x03);
+  const uet_amr::Wire a = make_frame(1, 10, 0x01);
+  const uet_amr::Wire b = make_frame(2, 20, 0x02);
+  const uet_amr::Wire c = make_frame(3, 30, 0x03);
 
   {  // Garbage before, between and after the frames.
     uet_amr::Parser parser;
@@ -138,7 +135,6 @@ void test_parser_recovery() {
   }
   {  // A payload that is full of sync words must not confuse a good frame.
     uet_amr::Frame f;
-    f.type = uet_amr::Type::kFastFeedback;
     f.seq = 77;
     f.timestamp_us = 0x5AA5A55Au;
     for (std::size_t i = 0; i < f.payload.size(); ++i) {
@@ -152,24 +148,9 @@ void test_parser_recovery() {
     if (got.size() == 1)
       CHECK(got[0].frame.payload == f.payload);
   }
-  {  // An intact frame of another version is counted as invalid, not as corrupt.
-    uet_amr::Wire wire = make_frame(uet_amr::Type::kMotionCommand, 5, 5, 0);
-    wire[2] = 7;
-    const std::uint16_t crc = uet_amr::crc16(wire.data(), 30);
-    wire[30] = static_cast<std::uint8_t>(crc & 0xFF);
-    wire[31] = static_cast<std::uint8_t>(crc >> 8);
-
-    uet_amr::Parser parser;
-    Bytes stream;
-    append(stream, wire);
-    CHECK_EQ(feed_all(parser, stream).size(), 0);
-    CHECK_EQ(parser.stats().invalid_frames, 1);
-    CHECK_EQ(parser.stats().crc_errors, 0);
-    CHECK_EQ(parser.stats().frames_total, 1);
-  }
 }
 
-// Random bytes must never be accepted as a frame, and must not wedge the parser.
+// Random bytes are (almost) never accepted as a frame, and must not wedge the parser.
 void test_parser_noise() {
   Rng rng{2024u};
   uet_amr::Parser parser;
@@ -191,10 +172,15 @@ void test_parser_noise() {
     if (parser.feed(byte, rx))
       ++accepted;
   }
-  CHECK_EQ(accepted, 0);
+  // A CRC-16 lets a random candidate through with probability 1 in 65536, and this noise produces a
+  // very large number of candidates, so a few false accepts are expected here (and none in the
+  // plain random noise above, which rarely even contains a sync word).
+  CHECK(accepted <= parser.stats().frames_total / 20000 + 2);
+  std::printf("     dense noise: %u candidates, %ld accepted by chance\n",
+              parser.stats().frames_total, accepted);
 
   Bytes stream;
-  append(stream, make_frame(uet_amr::Type::kSlowTelemetry, 1234, 99, 0x42));
+  append(stream, make_frame(1234, 99, 0x42));
   const auto got = feed_all(parser, stream);
   CHECK_EQ(got.size(), 1);
   if (got.size() == 1)

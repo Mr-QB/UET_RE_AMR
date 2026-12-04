@@ -47,6 +47,13 @@ inline void put_i32(std::uint8_t* p, std::int32_t v) {
   put_u32(p, static_cast<std::uint32_t>(v));
 }
 
+inline std::int8_t get_i8(const std::uint8_t* p) {
+  const std::uint8_t u = p[0];
+  return u <= 0x7Fu ? static_cast<std::int8_t>(u)
+                    : static_cast<std::int8_t>(
+                          -static_cast<std::int32_t>(static_cast<std::uint8_t>(~u)) - 1);
+}
+
 inline std::int16_t get_i16(const std::uint8_t* p) {
   const std::uint16_t u = get_u16(p);
   return u <= 0x7FFFu ? static_cast<std::int16_t>(u)

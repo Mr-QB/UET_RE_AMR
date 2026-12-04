@@ -48,36 +48,27 @@ std::size_t hex_to_bytes(const std::string& hex, std::uint8_t* out, std::size_t 
 // gen_golden.py on purpose: two separate entries of the same numbers must agree.
 bool expected_payload(const std::string& name, uet_amr::Payload& payload) {
   namespace flag = uet_amr::command_flag;
-  if (name == "motion_forward") {
-    payload = uet_amr::MotionCommand{500, 0, 100, flag::kEnable, 7}.pack();
-  } else if (name == "motion_reverse_turn") {
-    payload =
-        uet_amr::MotionCommand{-300, -1500, 150,
-                               static_cast<std::uint16_t>(flag::kEnable | flag::kBrakeHold), 65535}
-            .pack();
-  } else if (name == "motion_safe_stop_synthetic") {
-    payload =
-        uet_amr::MotionCommand{0, 0, 100,
-                               static_cast<std::uint16_t>(flag::kEnable | flag::kSynthetic), 0}
-            .pack();
+  namespace status = uet_amr::status;
+  if (name == "command_forward") {
+    payload = uet_amr::Command{500, 0, flag::kEnable}.pack();
+  } else if (name == "command_reverse_turn") {
+    payload = uet_amr::Command{-300, -1500, flag::kEnable | flag::kBrakeHold}.pack();
+  } else if (name == "command_estop") {
+    payload = uet_amr::Command{0, 0, flag::kEnable | flag::kEstop}.pack();
   } else if (name == "feedback_typical") {
-    payload = uet_amr::FastFeedback{123456, -654321, 1234, -1234, 0x00020101u, 7, 25}.pack();
-  } else if (name == "feedback_extremes") {
-    payload = uet_amr::FastFeedback{INT32_MIN,   INT32_MAX, INT16_MIN, INT16_MAX,
-                                    0xFFFFFFFFu, 0xFFFF,    0xFFFF}
-                  .pack();
-  } else if (name == "telemetry_typical") {
-    payload = uet_amr::SlowTelemetry{36200, -150, 253, 0x0031, 0x00000003u, 12, 3}.pack();
-  } else if (name == "config_set") {
     payload =
-        uet_amr::ConfigCommand{uet_amr::Target::kBase, uet_amr::ConfigOp::kSet, 0x0102, -42}.pack();
-  } else if (name == "config_response") {
-    payload = uet_amr::ConfigResponse{uet_amr::Target::kBase,
-                                      uet_amr::ConfigOp::kSet,
-                                      0x0102,
-                                      -42,
-                                      uet_amr::ConfigStatus::kOk,
-                                      9}
+        uet_amr::Feedback{
+            123456, -654321,
+            1234,   -1234,
+            36200,  -1500,
+            25,     static_cast<std::uint16_t>(status::kMotorsEnabled | status::kBatteryLow),
+            7}
+            .pack();
+  } else if (name == "feedback_rounding") {
+    payload = uet_amr::Feedback{0, 0, 0, 0, 36010, -30, -5, 0, 9}.pack();
+  } else if (name == "feedback_extremes") {
+    payload = uet_amr::Feedback{INT32_MIN, INT32_MAX, INT16_MIN, INT16_MAX, 100000,
+                                -100000,   INT8_MIN,  0xFFFF,    0xFFFF}
                   .pack();
   } else {
     return false;
@@ -100,9 +91,9 @@ void test_golden_vectors() {
       continue;
 
     std::istringstream fields(line);
-    std::string name, type_text, payload_hex, frame_hex;
+    std::string name, kind, payload_hex, frame_hex;
     unsigned long seq = 0, timestamp = 0;
-    fields >> name >> type_text >> seq >> timestamp >> payload_hex >> frame_hex;
+    fields >> name >> kind >> seq >> timestamp >> payload_hex >> frame_hex;
     CHECK(!fields.fail());
     if (fields.fail())
       continue;
@@ -112,11 +103,9 @@ void test_golden_vectors() {
     uet_amr::Wire wire{};
     CHECK_EQ(hex_to_bytes(payload_hex, payload.data(), payload.size()), uet_amr::kPayloadSize);
     CHECK_EQ(hex_to_bytes(frame_hex, wire.data(), wire.size()), uet_amr::kFrameSize);
-    const auto type = static_cast<uet_amr::Type>(std::strtoul(type_text.c_str(), nullptr, 16));
 
     // Encoding the fields gives exactly the reference frame.
     uet_amr::Frame in;
-    in.type = type;
     in.seq = static_cast<std::uint16_t>(seq);
     in.timestamp_us = static_cast<std::uint32_t>(timestamp);
     in.payload = payload;
@@ -125,7 +114,6 @@ void test_golden_vectors() {
     // Decoding the reference frame gives the fields back.
     uet_amr::Frame decoded;
     CHECK(uet_amr::decode(wire, decoded) == uet_amr::Status::kOk);
-    CHECK(decoded.type == type);
     CHECK_EQ(decoded.seq, seq);
     CHECK_EQ(decoded.timestamp_us, timestamp);
     CHECK(decoded.payload == payload);
@@ -137,5 +125,5 @@ void test_golden_vectors() {
     if (known)
       CHECK(expected == payload);
   }
-  CHECK_EQ(records, 8);
+  CHECK_EQ(records, 6);
 }

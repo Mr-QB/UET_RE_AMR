@@ -2,9 +2,9 @@
  * @file fake_esp32.hpp
  * @brief A software stand-in for the ESP32 gateway, on a pseudo-terminal. For the tests only.
  *
- * It speaks the real protocol (the same library as the real firmware will use): it takes motion
- * commands, moves two simulated wheels, and sends feedback at 100 Hz and telemetry at 2 Hz. A
- * command that is not renewed within 100 ms is dropped, like on the real gateway.
+ * It speaks the real protocol (the same library as the real firmware will use): it takes commands,
+ * moves two simulated wheels, and sends feedback at 100 Hz. A command that is not renewed within
+ * the command timeout is dropped, like on the real gateway.
  *
  * Time is passed in, so tests can run it faster than real time.
  */
@@ -86,15 +86,10 @@ class FakeEsp32 {
     if (!started_) {
       started_ = true;
       next_feedback_us_ = now_us;
-      next_telemetry_us_ = now_us;
     }
     if (uet_amr::ts_diff(now_us, next_feedback_us_) >= 0) {
       send_feedback(now_us);
       next_feedback_us_ += 10000;
-    }
-    if (uet_amr::ts_diff(now_us, next_telemetry_us_) >= 0) {
-      send_telemetry(now_us);
-      next_telemetry_us_ += 500000;
     }
   }
 
@@ -130,10 +125,10 @@ class FakeEsp32 {
       }
       parser_.feed(buffer, static_cast<std::size_t>(n),
                    [this, now_us](const uet_amr::Received& rx) {
-                     if (rx.frame.type == uet_amr::Type::kMotionCommand &&
-                         rx.seq_event != uet_amr::SeqEvent::kDuplicate &&
+                     if (rx.seq_event != uet_amr::SeqEvent::kDuplicate &&
                          rx.seq_event != uet_amr::SeqEvent::kReordered) {
-                       command_ = uet_amr::MotionCommand::unpack(rx.frame.payload);
+                       command_ = uet_amr::Command::unpack(rx.frame.payload);
+                       command_seq_ = rx.frame.seq;
                        command_rx_us_ = now_us;
                        have_command_ = true;
                      }
@@ -146,10 +141,8 @@ class FakeEsp32 {
     last_us_ = now_us;
     last_us_valid_ = true;
 
-    // A command stays valid for its own timeout, but never longer than 100 ms.
-    const std::uint32_t timeout_ms =
-        std::min<std::uint32_t>(command_.timeout_ms == 0 ? 100 : command_.timeout_ms, 100);
-    stale_ = !have_command_ || uet_amr::expired(now_us, command_rx_us_, timeout_ms * 1000u);
+    stale_ = !have_command_ ||
+             uet_amr::expired(now_us, command_rx_us_, uet_amr::config::kCommandTimeoutMs * 1000u);
 
     double left_target = 0.0, right_target = 0.0;
     enabled_ = !stale_ && (command_.flags & uet_amr::command_flag::kEnable) != 0;
@@ -165,38 +158,22 @@ class FakeEsp32 {
   }
 
   void send_feedback(std::uint32_t now_us) {
-    uet_amr::FastFeedback f;
+    uet_amr::Feedback f;
     f.left_ticks = left_ticks();
     f.right_ticks = right_ticks();
-    f.left_velocity_mrad_s = static_cast<std::int16_t>(std::lround(left_speed_ * 1000.0));
-    f.right_velocity_mrad_s = static_cast<std::int16_t>(std::lround(right_speed_ * 1000.0));
-    f.base_status = (enabled_ ? uet_amr::base_status::kMotorsEnabled : 0u) |
-                    (stale_ ? uet_amr::base_status::kCommandTimeout : 0u) |
-                    (static_cast<std::uint32_t>(enabled_ ? uet_amr::ControlState::kRunning
-                                                         : uet_amr::ControlState::kSafe)
-                     << 8);
-    f.applied_cmd_seq = command_.origin_seq;
-    const std::uint32_t age_100us = have_command_ ? (now_us - command_rx_us_) / 100u : 0xFFFFu;
-    f.cmd_age_100us = static_cast<std::uint16_t>(std::min<std::uint32_t>(age_100us, 0xFFFFu));
-    transmit(uet_amr::Type::kFastFeedback, now_us, f.pack());
+    f.left_speed_mrad_s = static_cast<std::int16_t>(std::lround(left_speed_ * 1000.0));
+    f.right_speed_mrad_s = static_cast<std::int16_t>(std::lround(right_speed_ * 1000.0));
+    f.battery_mv = 36000;
+    f.battery_ma = 1200;
+    f.temperature_c = 30;
+    f.status = static_cast<std::uint16_t>((enabled_ ? uet_amr::status::kMotorsEnabled : 0u) |
+                                          (stale_ ? uet_amr::status::kCommandTimeout : 0u));
+    f.command_seq = command_seq_;
+    transmit(now_us, f.pack());
   }
 
-  void send_telemetry(std::uint32_t now_us) {
-    uet_amr::SlowTelemetry t;
-    t.battery_mv = 36000;
-    t.current_10ma = 120;
-    t.temperature_0p1c = 300;
-    t.system_status = static_cast<std::uint16_t>(
-        static_cast<std::uint16_t>(stale_ ? uet_amr::GatewayState::kCommandStale
-                                          : uet_amr::GatewayState::kOk) |
-        (stale_ ? 0u : uet_amr::system_status::kJetsonFresh) | uet_amr::system_status::kBaseLinkOk);
-    t.fault_flags = stale_ ? uet_amr::fault::kCommandTimeout : 0u;
-    transmit(uet_amr::Type::kSlowTelemetry, now_us, t.pack());
-  }
-
-  void transmit(uet_amr::Type type, std::uint32_t now_us, const uet_amr::Payload& payload) {
+  void transmit(std::uint32_t now_us, const uet_amr::Payload& payload) {
     uet_amr::Frame frame;
-    frame.type = type;
     frame.seq = tx_seq_++;
     frame.timestamp_us = now_us;
     frame.payload = payload;
@@ -224,7 +201,8 @@ class FakeEsp32 {
   std::string slave_path_;
 
   uet_amr::Parser parser_;
-  uet_amr::MotionCommand command_;
+  uet_amr::Command command_;
+  std::uint16_t command_seq_ = 0;
   bool have_command_ = false;
   std::uint32_t command_rx_us_ = 0;
   bool stale_ = true;
@@ -237,7 +215,6 @@ class FakeEsp32 {
 
   bool started_ = false;
   std::uint32_t next_feedback_us_ = 0;
-  std::uint32_t next_telemetry_us_ = 0;
   std::uint16_t tx_seq_ = 0;
 };
 
