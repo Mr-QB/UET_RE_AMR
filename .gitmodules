@@ -1,0 +1,4 @@
+[submodule "docker/isaac-ros-cli"]
+	path = docker/isaac-ros-cli
+	url = https://github.com/NVIDIA-ISAAC-ROS/isaac-ros-cli.git
+	branch = release-4.6

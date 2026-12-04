@@ -1,0 +1,44 @@
+#!/bin/bash
+# Recompute docker/isaac-ros-base (the tag of NVIDIA's published Isaac ROS image) after moving the
+# docker/isaac-ros-cli submodule to another release:
+#
+#   git -C docker/isaac-ros-cli fetch
+#   git -C docker/isaac-ros-cli checkout <release tag>
+#   scripts/update-base
+#   ./amr --rebuild build
+#
+# NVIDIA's code needs python3 with yaml and termcolor, so it runs in a throwaway container made from
+# the Isaac ROS image itself. Nothing is needed on the host.
+set -e
+ROOT="$(dirname "$(dirname "$(readlink -f "$0")")")"
+source "$ROOT/scripts/lib/common.sh"
+source "$ROOT/scripts/lib/image.sh"      # IMAGE_NAME, BASE_IMAGE
+
+BASE_FILE="$REPO_ROOT/docker/isaac-ros-base"
+
+# NVIDIA's script looks for this file next to the submodule to find its layer Dockerfiles.
+# The paths are the ones the container sees (the repo is mounted at /repo).
+search_dirs_file="$REPO_ROOT/docker/.isaac_ros_common-config"
+trap 'rm -f "$search_dirs_file"' EXIT
+echo 'CONFIG_DOCKER_SEARCH_DIRS=("/repo/docker/isaac-ros-cli/docker")' > "$search_dirs_file"
+
+# Any image of ours will do. Prefer the built dev image; otherwise pull the one we are pinned to.
+runner="$IMAGE_NAME"
+docker image inspect "$runner" >/dev/null 2>&1 || runner="$BASE_IMAGE"
+
+info "Computing the tag in a container ($runner)..."
+tag=$(docker run --rm --user "$(id -u):$(id -g)" -v "$REPO_ROOT:/repo:ro" --entrypoint python3 "$runner" \
+        -B /repo/scripts/lib/base_image_tag.py /repo/docker/isaac-ros-cli | tail -1)
+case "$tag" in
+  nvcr.io/*) ;;
+  *) echo "Could not compute the tag; docker/isaac-ros-base is unchanged." >&2; exit 1 ;;
+esac
+
+for platform in amd64 arm64-jetpack; do
+  if ! docker manifest inspect "$tag-$platform" >/dev/null 2>&1; then
+    warn "$tag-$platform is not published: the first build would compile NVIDIA's whole stack."
+  fi
+done
+
+echo "$tag" > "$BASE_FILE"
+echo "docker/isaac-ros-base: $tag"

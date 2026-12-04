@@ -13,7 +13,6 @@ ros2/.colcon_build_cache/
 
 # Isaac ROS assets and external dependencies
 ros2/isaac_ros_assets/
-ros2/third_party/
 
 # Firmware / PlatformIO
 firmware/**/build/
@@ -32,6 +31,7 @@ firmware/**/*.map
 *.env.local
 docker/.env
 docker/.pkgxml/
+docker/.isaac_ros_common-config
 
 # C / C++ / CMake
 CMakeCache.txt

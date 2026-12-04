@@ -1,0 +1,69 @@
+#!/bin/bash
+# UET AMR: set up, build and run the robot software in its Docker container.
+# Works on the Jetson (robot) and on an x86 PC with an NVIDIA GPU. See docs/setup.md.
+set -e
+
+ROOT="$(dirname "$(readlink -f "$0")")"
+SCRIPTS="$ROOT/scripts"
+source "$SCRIPTS/lib/common.sh"
+source "$SCRIPTS/lib/host.sh"
+source "$SCRIPTS/lib/image.sh"
+source "$SCRIPTS/lib/container.sh"
+source "$SCRIPTS/lib/doctor.sh"
+
+usage() {
+  cat <<'USAGE'
+Usage: ./amr [--rebuild] <command>
+
+  doctor         check that this machine meets the requirements
+  setup          install the udev rules and build the image (safe to re-run)
+  build          update the image if needed, then colcon build the workspace
+  shell          open a shell in the container
+  run <cmd...>   run a command in the container, e.g.
+                   ./amr run ros2 launch uet_amr_bringup amr_bringup.launch.py
+  down           remove the container (build/ and install/ stay on disk)
+
+  --rebuild      rebuild the image even if nothing changed
+USAGE
+}
+
+# --rebuild may appear anywhere; everything else is the command and its arguments.
+REBUILD=
+ARGS=()
+for argument in "$@"; do
+  if [ "$argument" = --rebuild ]; then REBUILD=1; else ARGS+=("$argument"); fi
+done
+set -- "${ARGS[@]}"
+
+command="${1:-}"
+[ $# -gt 0 ] && shift
+
+case "$command" in
+  doctor)
+    run_doctor
+    ;;
+  setup)
+    install_udev_rules || warn "Could not install the udev rules (needs sudo); continuing."
+    ensure_container
+    ;;
+  build)
+    ensure_container
+    info "Building the workspace..."
+    run_in_container 'colcon build --symlink-install --base-paths src --cmake-args -DCMAKE_BUILD_TYPE=Release'
+    ;;
+  shell)
+    ensure_container
+    run_in_container 'exec bash -i'
+    ;;
+  run)
+    ensure_container
+    run_in_container 'exec "$@"' "$@"
+    ;;
+  down)
+    remove_container
+    ;;
+  *)
+    usage
+    [ -z "$command" ] || exit 1
+    ;;
+esac
