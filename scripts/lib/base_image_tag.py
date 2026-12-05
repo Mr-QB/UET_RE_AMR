@@ -2,9 +2,10 @@
 
 Usage: base_image_tag.py <isaac-ros-cli dir>
 
-NVIDIA tags the image with a hash of its Dockerfile and its apt build arguments (config/config.yaml),
-so the tag can only be computed with NVIDIA's own code. Called by scripts/update-base inside a container
-(the Isaac ROS image has yaml and termcolor). The architecture suffix (-amd64, -arm64-jetpack) is left off.
+NVIDIA tags the image with a hash of its Dockerfile and its apt build arguments
+(config/config.yaml), so the tag can only be computed with NVIDIA's own code. Called by
+scripts/update-base inside a container (the Isaac ROS image has yaml and termcolor). The
+architecture suffix (-amd64, -arm64-jetpack) is left off.
 """
 import sys
 from pathlib import Path

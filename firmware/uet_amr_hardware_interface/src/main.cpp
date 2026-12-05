@@ -1,7 +1,5 @@
 void setup() {
-
 }
 
 void loop() {
-
 }
