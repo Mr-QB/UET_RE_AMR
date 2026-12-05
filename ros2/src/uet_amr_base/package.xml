@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>uet_amr_base</name>
+  <version>0.1.0</version>
+  <description>The UET AMR base: controllers and the robot_localization EKF, started on top of the ESP32 hardware plugin.</description>
+  <maintainer email="uet-amr@example.com">UET Robotics</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>controller_manager</exec_depend>
+  <exec_depend>diff_drive_controller</exec_depend>
+  <exec_depend>joint_state_broadcaster</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>robot_localization</exec_depend>
+  <exec_depend>ros2controlcli</exec_depend>
+
+  <exec_depend>uet_amr_description</exec_depend>
+  <exec_depend>uet_amr_hardware</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

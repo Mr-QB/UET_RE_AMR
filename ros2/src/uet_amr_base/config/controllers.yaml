@@ -22,7 +22,7 @@ diff_drive_controller:
 
     odom_frame_id: odom
     base_frame_id: base_link
-    enable_odom_tf: true  # turn off when a localization node publishes odom -> base_link
+    enable_odom_tf: false  # the EKF (ekf.yaml) publishes odom -> base_link
     publish_rate: 50.0
     open_loop: false
     position_feedback: true  # the hardware reports wheel positions

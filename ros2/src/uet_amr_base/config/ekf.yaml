@@ -1,0 +1,39 @@
+ekf_filter_node:
+  ros__parameters:
+    frequency: 50.0
+    two_d_mode: true
+    publish_tf: true  # owns odom -> base_link; diff_drive_controller's enable_odom_tf is off
+
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: odom
+
+    # Each *_config row order:
+    #   x,     y,      z,
+    #   roll,  pitch,  yaw,
+    #   vx,    vy,     vz,
+    #   vroll, vpitch, vyaw,
+    #   ax,    ay,     az
+    odom0: diff_drive_controller/odom
+    odom0_config: [
+      false, false, false,
+      false, false, false,
+      true,  true,  false,
+      false, false, true,
+      false, false, false,
+    ]
+    # Reject a wheel-velocity sample more than 5 standard deviations from the estimate
+    # (carried over from the old setup, where two 4.2 m/s samples got through in a field test).
+    odom0_twist_rejection_threshold: 5.0
+
+    # The D435i gyro, yaw rate only. Needs TF from the camera IMU frame to base_link, which the
+    # URDF gets with the CAD design; until then the EKF drops these messages.
+    imu0: /camera/camera/imu
+    imu0_config: [
+      false, false, false,
+      false, false, false,
+      false, false, false,
+      false, false, true,
+      false, false, false,
+    ]
