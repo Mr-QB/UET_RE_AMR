@@ -31,7 +31,7 @@ cd UET_RE_AMR
 
 ./amr setup     # udev rules, pull NVIDIA's image, build ours
 ./amr build     # colcon build inside the container
-./amr run ros2 launch uet_amr_bringup amr_bringup.launch.py
+./amr run ros2 launch uet_amr_bringup bringup.launch.py
 ```
 
 Other commands: `./amr doctor` (check requirements), `./amr shell` (open a shell in the container), `./amr gen-config` (after editing `common/config.yaml`), `./amr down` (remove it), `./amr` (usage).
@@ -45,9 +45,11 @@ UET_RE_AMR/
 ├── amr          # setup / build / run the robot software in Docker
 ├── common/      # shared by the ESP32 firmware and ROS 2: config.yaml and the link protocol
 ├── ros2/src/
-│   ├── uet_amr_hardware/   # ros2_control plugin for the ESP32 link
-│   ├── uet_amr_bringup/    # robot description, controllers, launch
-│   └── uet_amr_protocol    # symlink to common/protocol/
+│   ├── uet_amr_base/         # base launch: controllers + EKF, on top of the description and the ESP32 plugin
+│   ├── uet_amr_bringup/      # top-level bringup: the base + RPLIDAR A3 + RealSense D435i
+│   ├── uet_amr_description/  # URDF/xacro of the robot
+│   ├── uet_amr_hardware/     # ros2_control plugin that talks to the ESP32
+│   └── uet_amr_protocol      # symlink to common/protocol/
 ├── firmware/
 │   └── uet_amr_hardware_interface/   # ESP32 firmware (PlatformIO)
 ├── hardware/    # udev rules, electrical schematics, PCB layouts, mechanical CAD designs
