@@ -2,23 +2,18 @@
 <package format="3">
   <name>uet_amr_bringup</name>
   <version>0.1.0</version>
-  <description>Launch files, robot description and controller configuration for the UET AMR base.</description>
+  <description>Top-level launch files for the UET AMR: the base (ESP32, controllers, EKF), the RPLIDAR A3 and the RealSense D435i.</description>
   <maintainer email="uet-amr@example.com">UET Robotics</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 
-  <build_depend>uet_amr_protocol</build_depend>
-
-  <exec_depend>controller_manager</exec_depend>
-  <exec_depend>diff_drive_controller</exec_depend>
-  <exec_depend>joint_state_broadcaster</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
-  <exec_depend>robot_state_publisher</exec_depend>
-  <exec_depend>ros2controlcli</exec_depend>
-  <exec_depend>uet_amr_hardware</exec_depend>
-  <exec_depend>xacro</exec_depend>
+  <exec_depend>realsense2_camera</exec_depend>
+  <exec_depend>rplidar_ros</exec_depend>
+
+  <exec_depend>uet_amr_base</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

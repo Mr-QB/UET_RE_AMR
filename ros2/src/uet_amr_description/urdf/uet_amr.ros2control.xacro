@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<!-- The ros2_control block: connects the two wheels to the ESP32 (uet_amr_hardware). -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="uet_amr_ros2_control" params="serial_port">
+    <ros2_control name="uet_amr" type="system">
+      <hardware>
+        <plugin>uet_amr_hardware/UetAmrSystem</plugin>
+        <param name="serial_port">${serial_port}</param>
+      </hardware>
+      <joint name="left_wheel_joint">
+        <command_interface name="velocity"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+      </joint>
+      <joint name="right_wheel_joint">
+        <command_interface name="velocity"/>
+        <state_interface name="position"/>
+        <state_interface name="velocity"/>
+      </joint>
+    </ros2_control>
+  </xacro:macro>
+</robot>

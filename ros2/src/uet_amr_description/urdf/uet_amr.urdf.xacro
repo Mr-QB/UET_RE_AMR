@@ -1,14 +1,16 @@
 <?xml version="1.0"?>
 <!--
-  Minimal description of the UET AMR base: a body and two driven wheels, plus the ros2_control block
-  that connects the wheels to the ESP32 (uet_amr_hardware).
+  Minimal description of the UET AMR: a body and two driven wheels,
+  plus the ros2_control block that connects the wheels to the ESP32 (uet_amr_hardware).
 
   The wheel radius and separation are not written here: they are read from robot_geometry.yaml, which is
   generated from common/config.yaml (the one place that defines them).
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="uet_amr">
+  <xacro:include filename="$(find uet_amr_description)/urdf/uet_amr.ros2control.xacro"/>
+
   <xacro:arg name="serial_port" default="/dev/esp32"/>
-  <xacro:arg name="geometry_file" default="$(find uet_amr_bringup)/config/robot_geometry.yaml"/>
+  <xacro:arg name="geometry_file" default="$(find uet_amr_description)/config/robot_geometry.yaml"/>
 
   <xacro:property name="geometry" value="${xacro.load_yaml('$(arg geometry_file)')['diff_drive_controller']['ros__parameters']}"/>
   <xacro:property name="wheel_radius" value="${geometry['wheel_radius']}"/>
@@ -40,20 +42,5 @@
   <xacro:wheel name="left_wheel" side="1"/>
   <xacro:wheel name="right_wheel" side="-1"/>
 
-  <ros2_control name="uet_amr" type="system">
-    <hardware>
-      <plugin>uet_amr_hardware/UetAmrSystem</plugin>
-      <param name="serial_port">$(arg serial_port)</param>
-    </hardware>
-    <joint name="left_wheel_joint">
-      <command_interface name="velocity"/>
-      <state_interface name="position"/>
-      <state_interface name="velocity"/>
-    </joint>
-    <joint name="right_wheel_joint">
-      <command_interface name="velocity"/>
-      <state_interface name="position"/>
-      <state_interface name="velocity"/>
-    </joint>
-  </ros2_control>
+  <xacro:uet_amr_ros2_control serial_port="$(arg serial_port)"/>
 </robot>

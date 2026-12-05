@@ -22,7 +22,7 @@ Usage: ./amr [--rebuild] <command>
   shell          open a shell in the container
   gen-config     copy common/config.yaml into the C++ header (run it after editing the yaml)
   run <cmd...>   run a command in the container, e.g.
-                   ./amr run ros2 launch uet_amr_bringup amr_bringup.launch.py
+                   ./amr run ros2 launch uet_amr_bringup bringup.launch.py
   down           remove the container (build/ and install/ stay on disk)
 
   --rebuild      rebuild the image even if nothing changed
