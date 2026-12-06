@@ -2,6 +2,8 @@
 Start the UET AMR base: robot description, controller manager, the two controllers and the EKF.
 
 Use `serial_port:=/dev/ttyUSB0` to change the ESP32 device (default /dev/esp32).
+Use `sim:=true` to run against Isaac Sim instead of the ESP32. Isaac Sim must be running: it provides
+/clock and the wheel joint topics (/isaac_joint_commands, /isaac_joint_states).
 Drive it with geometry_msgs/TwistStamped on /diff_drive_controller/cmd_vel.
 """
 
@@ -34,6 +36,11 @@ def generate_launch_description():
             default_value='/dev/esp32',
             description='ESP32 serial device',
         ),
+        DeclareLaunchArgument(
+            'sim',
+            default_value='false',
+            description='Run against Isaac Sim instead of the ESP32',
+        ),
         # Publishes /robot_description, which the controller manager reads.
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
@@ -45,12 +52,13 @@ def generate_launch_description():
             ),
             launch_arguments={
                 'serial_port': LaunchConfiguration('serial_port'),
+                'sim': LaunchConfiguration('sim'),
             }.items(),
         ),
         Node(
             package='controller_manager',
             executable='ros2_control_node',
-            parameters=[controllers, geometry],
+            parameters=[controllers, geometry, {'use_sim_time': LaunchConfiguration('sim')}],
             remappings=[('~/robot_description', '/robot_description')],
             output='screen',
         ),
@@ -74,5 +82,6 @@ def generate_launch_description():
                     'ekf.launch.py',
                 ])
             ),
+            launch_arguments={'use_sim_time': LaunchConfiguration('sim')}.items(),
         ),
     ])

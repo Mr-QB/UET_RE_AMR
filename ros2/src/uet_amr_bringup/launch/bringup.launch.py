@@ -3,10 +3,13 @@ Bring up the whole robot: the base (ESP32, controllers, EKF), the RPLIDAR A3 and
 
 Start it with `ros2 launch uet_amr_bringup bringup.launch.py`. Add `serial_port:=/dev/ttyUSB0`
 to use another ESP32 device, or `lidar_port:=/dev/ttyUSB1` to use another lidar device.
+Add `sim:=true` to run against Isaac Sim: the sim stands in for the ESP32 and the sensors, so the
+lidar and depth drivers are not started.
 """
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 
@@ -40,11 +43,17 @@ def generate_launch_description():
             default_value='/dev/rplidar',
             description='RPLIDAR serial device',
         ),
+        DeclareLaunchArgument(
+            'sim',
+            default_value='false',
+            description='Run against Isaac Sim instead of the real hardware',
+        ),
         include(
             'uet_amr_base',
             'base.launch.py',
             launch_arguments={
                 'serial_port': LaunchConfiguration('serial_port'),
+                'sim': LaunchConfiguration('sim'),
             }.items(),
         ),
         include(
@@ -53,6 +62,11 @@ def generate_launch_description():
             launch_arguments={
                 'lidar_port': LaunchConfiguration('lidar_port'),
             }.items(),
+            condition=UnlessCondition(LaunchConfiguration('sim')),
         ),
-        include('uet_amr_bringup', 'depth.launch.py'),
+        include(
+            'uet_amr_bringup',
+            'depth.launch.py',
+            condition=UnlessCondition(LaunchConfiguration('sim')),
+        ),
     ])
