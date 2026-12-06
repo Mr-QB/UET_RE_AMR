@@ -2,7 +2,6 @@
 Publish the robot description with robot_state_publisher, built from uet_amr.urdf.xacro.
 
 Use `serial_port:=/dev/ttyUSB0` to change the ESP32 device in the ros2_control block.
-Use `sim:=true` to drive Isaac Sim instead of the ESP32.
 """
 
 from launch import LaunchDescription
@@ -34,8 +33,6 @@ def generate_launch_description():
             xacro_file,
             ' serial_port:=',
             LaunchConfiguration('serial_port'),
-            ' use_sim:=',
-            LaunchConfiguration('sim'),
         ]),
         value_type=str,
     )
@@ -49,7 +46,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'sim',
             default_value='false',
-            description='Simulation: use Isaac Sim instead of the ESP32 (and /clock as the time)',
+            description='Use /clock as the time (Isaac Sim)',
         ),
         Node(
             package='robot_state_publisher',

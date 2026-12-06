@@ -10,7 +10,6 @@
   <xacro:include filename="$(find uet_amr_description)/urdf/uet_amr.ros2control.xacro"/>
 
   <xacro:arg name="serial_port" default="/dev/esp32"/>
-  <xacro:arg name="use_sim" default="false"/>
   <xacro:arg name="geometry_file" default="$(find uet_amr_description)/config/robot_geometry.yaml"/>
 
   <xacro:property name="geometry" value="${xacro.load_yaml('$(arg geometry_file)')['diff_drive_controller']['ros__parameters']}"/>
@@ -43,5 +42,5 @@
   <xacro:wheel name="left_wheel" side="1"/>
   <xacro:wheel name="right_wheel" side="-1"/>
 
-  <xacro:uet_amr_ros2_control serial_port="$(arg serial_port)" use_sim="$(arg use_sim)"/>
+  <xacro:uet_amr_ros2_control serial_port="$(arg serial_port)"/>
 </robot>

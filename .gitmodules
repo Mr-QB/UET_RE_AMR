@@ -2,6 +2,3 @@
 	path = docker/isaac-ros-cli
 	url = https://github.com/NVIDIA-ISAAC-ROS/isaac-ros-cli.git
 	branch = release-4.6
-[submodule "ros2/src/topic_based_ros2_control"]
-	path = ros2/src/topic_based_ros2_control
-	url = https://github.com/PickNikRobotics/topic_based_ros2_control.git
