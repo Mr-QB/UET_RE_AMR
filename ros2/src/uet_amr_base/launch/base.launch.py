@@ -2,8 +2,7 @@
 Start the UET AMR base: robot description, controller manager, the two controllers and the EKF.
 
 Use `serial_port:=/dev/ttyUSB0` to change the ESP32 device (default /dev/esp32).
-Use `sim:=true` to run against Isaac Sim instead of the ESP32. Isaac Sim must be running: it provides
-/clock and the wheel joint topics (/isaac_joint_commands, /isaac_joint_states).
+Use `sim:=true` to run against Isaac Sim instead of the ESP32.
 Drive it with geometry_msgs/TwistStamped on /diff_drive_controller/cmd_vel.
 """
 

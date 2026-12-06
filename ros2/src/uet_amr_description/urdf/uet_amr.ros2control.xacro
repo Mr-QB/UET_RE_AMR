@@ -1,8 +1,5 @@
 <?xml version="1.0"?>
-<!--
-  The ros2_control block: connects the two wheels to the ESP32 (uet_amr_hardware), or, with use_sim,
-  to Isaac Sim over topics. This is the only place the simulation differs from the real robot.
--->
+<!-- The ros2_control block: connects the two wheels to the ESP32 (uet_amr_hardware) or, with use_sim, to Isaac Sim. -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:macro name="uet_amr_ros2_control" params="serial_port use_sim">
     <ros2_control name="uet_amr" type="system">
@@ -11,6 +8,7 @@
           <plugin>topic_based_ros2_control/TopicBasedSystem</plugin>
           <param name="joint_commands_topic">/isaac_joint_commands</param>
           <param name="joint_states_topic">/isaac_joint_states</param>
+          <param name="sum_wrapped_joint_states">true</param>  <!-- Isaac Sim wraps angles at +-2*pi -->
         </xacro:if>
         <xacro:unless value="${use_sim}">
           <plugin>uet_amr_hardware/UetAmrSystem</plugin>

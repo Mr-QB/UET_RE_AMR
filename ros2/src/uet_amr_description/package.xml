@@ -13,8 +13,7 @@
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>robot_state_publisher</exec_depend>
-  <exec_depend>topic_based_ros2_control</exec_depend>  <!-- the simulated hardware (use_sim) -->
-
+  <exec_depend>topic_based_ros2_control</exec_depend>
   <exec_depend>xacro</exec_depend>
 
   <export>

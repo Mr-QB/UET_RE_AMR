@@ -3,8 +3,7 @@ Bring up the whole robot: the base (ESP32, controllers, EKF), the RPLIDAR A3 and
 
 Start it with `ros2 launch uet_amr_bringup bringup.launch.py`. Add `serial_port:=/dev/ttyUSB0`
 to use another ESP32 device, or `lidar_port:=/dev/ttyUSB1` to use another lidar device.
-Add `sim:=true` to run against Isaac Sim: the sim stands in for the ESP32 and the sensors, so the
-lidar and depth drivers are not started.
+Add `sim:=true` to run against Isaac Sim, which replaces the ESP32 and the sensors.
 """
 
 from launch import LaunchDescription
