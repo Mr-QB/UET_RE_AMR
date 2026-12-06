@@ -43,10 +43,18 @@ def generate_launch_description():
             default_value='/dev/esp32',
             description='ESP32 serial device (goes into the ros2_control block)',
         ),
+        DeclareLaunchArgument(
+            'sim',
+            default_value='false',
+            description='Use /clock as the time (Isaac Sim)',
+        ),
         Node(
             package='robot_state_publisher',
             executable='robot_state_publisher',
-            parameters=[{'robot_description': robot_description}],
+            parameters=[{
+                'robot_description': robot_description,
+                'use_sim_time': LaunchConfiguration('sim'),
+            }],
             output='screen',
         ),
     ])
