@@ -4,7 +4,7 @@
  *
  * Two wheel joints, each with a velocity command and position and velocity states. Parameters (all
  * optional) in the <hardware> block of the URDF:
- *   serial_port         /dev/esp32
+ *   serial_port         /dev/amr_base
  *   baud_rate           common/config.yaml
  *   feedback_timeout_ms 200    feedback older than this is treated as lost
  *   left_joint          left_wheel_joint

@@ -9,7 +9,7 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="uet_amr">
   <xacro:include filename="$(find uet_amr_description)/urdf/uet_amr.ros2control.xacro"/>
 
-  <xacro:arg name="serial_port" default="/dev/esp32"/>
+  <xacro:arg name="serial_port" default="/dev/amr_base"/>
   <xacro:arg name="geometry_file" default="$(find uet_amr_description)/config/robot_geometry.yaml"/>
 
   <xacro:property name="geometry" value="${xacro.load_yaml('$(arg geometry_file)')['diff_drive_controller']['ros__parameters']}"/>

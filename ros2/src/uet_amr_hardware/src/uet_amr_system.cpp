@@ -84,7 +84,7 @@ UetAmrSystem::CallbackReturn UetAmrSystem::on_init(
   }
 
   try {
-    serial_port_ = parameter("serial_port", "/dev/esp32");
+    serial_port_ = parameter("serial_port", "/dev/amr_base");
     baud_rate_ = std::stoi(parameter("baud_rate", std::to_string(uet_amr::config::kBaudRate)));
     feedback_timeout_ = std::chrono::milliseconds(
         std::clamp(std::stoi(parameter("feedback_timeout_ms", "200")), 20, 5000));

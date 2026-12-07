@@ -34,7 +34,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             'serial_port',
-            default_value='/dev/esp32',
+            default_value='/dev/amr_base',
             description='ESP32 serial device',
         ),
         DeclareLaunchArgument(

@@ -1,7 +1,7 @@
 """
 Start the UET AMR base: robot description, controller manager, the two controllers and the EKF.
 
-Use `serial_port:=/dev/ttyUSB0` to change the ESP32 device (default /dev/esp32).
+Use `serial_port:=/dev/ttyUSB0` to change the ESP32 device (default /dev/amr_base).
 Use `sim:=true` for Isaac Sim, which stands in for the ESP32 and the controllers: the sim then
 publishes /diff_drive_controller/odom and takes /diff_drive_controller/cmd_vel itself.
 Drive it with geometry_msgs/TwistStamped on /diff_drive_controller/cmd_vel.
@@ -34,7 +34,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             'serial_port',
-            default_value='/dev/esp32',
+            default_value='/dev/amr_base',
             description='ESP32 serial device',
         ),
         DeclareLaunchArgument(
