@@ -2,8 +2,8 @@
  * @file gateway.hpp
  * @brief The ESP32 end of the Jetson link: takes commands, drives the motor base, sends feedback.
  *
- * No Arduino calls: bytes and the clock come in as arguments, so the logic runs on a PC. The rules
- * are in common/protocol/README.md (flags, timeouts, feedback at 100 Hz).
+ * No Arduino calls (bytes and clock are arguments), so it runs on a PC.
+ * Rules: common/protocol/README.md.
  */
 
 #ifndef UET_AMR_GATEWAY__GATEWAY_HPP_
@@ -20,8 +20,8 @@ namespace uet_amr_gateway {
 inline constexpr std::uint32_t kFeedbackPeriodUs = 10000;  // 100 Hz
 inline constexpr std::uint32_t kBaseTimeoutUs = 200000;    // no sample for this long: link lost
 
-// Wheel acceleration limits, rad/s^2 (about 0.8 and 1.2 m/s^2). Placeholders until the robot's
-// braking is measured; the base has the final say on how it brakes.
+// Wheel accel/decel limits, rad/s^2 (about 0.8 and 1.2 m/s^2). Placeholders until braking is
+// measured.
 inline constexpr double kMaxWheelAccel = 10.0;
 inline constexpr double kMaxWheelDecel = 15.0;
 
@@ -30,7 +30,6 @@ class Gateway {
   explicit Gateway(MotorBase& base) : base_(base) {
   }
 
-  /// Bytes from the Jetson, as they come off the serial port.
   void receive(const std::uint8_t* data, std::size_t length, std::uint32_t now_us);
 
   /**
@@ -67,12 +66,11 @@ class Gateway {
   std::uint8_t last_flags_ = 0;
   bool estop_ = false;
 
-  // The wheel speeds currently asked of the base, after the acceleration limit.
+  // Wheel speeds asked of the base, after the ramp.
   double left_rad_s_ = 0.0;
   double right_rad_s_ = 0.0;
 
-  // The base, as last measured. The ticks are summed here, so a restart of the base does not make
-  // them jump.
+  // The base as last measured. Ticks are summed here, so a base restart does not make them jump.
   MotorSample sample_;
   std::int32_t left_ticks_ = 0;
   std::int32_t right_ticks_ = 0;

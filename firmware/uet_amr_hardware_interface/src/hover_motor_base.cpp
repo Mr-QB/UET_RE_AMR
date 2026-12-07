@@ -31,7 +31,7 @@ HoverCommand HoverMotorBase::to_command(const uet_amr_gateway::MotorTarget& targ
     return {0, 0, target.brake_hold ? kDriveModeLock : kDriveModeCoast};
   }
 
-  // If one wheel is over the limit, slow both by the same factor, so the robot keeps its curve.
+  // Over the limit: slow both wheels by the same factor, keeping the curve.
   double left = target.left_rad_s * kRpmPerRadS;
   double right = target.right_rad_s * kRpmPerRadS;
   const double fastest = std::max(std::fabs(left), std::fabs(right));
@@ -49,7 +49,7 @@ HoverCommand HoverMotorBase::to_command(const uet_amr_gateway::MotorTarget& targ
 }
 
 bool HoverMotorBase::update(std::uint32_t now_us, uet_amr_gateway::MotorSample& sample) {
-  // Once the feedback has gone quiet it stays so until a frame arrives (the clock wraps).
+  // Quiet feedback stays stale until a frame arrives (the clock wraps).
   if (!link_stale_ && uet_amr::expired(now_us, last_rx_us_, kHoverLinkTimeoutUs)) {
     link_stale_ = true;
   }
@@ -64,7 +64,7 @@ bool HoverMotorBase::update(std::uint32_t now_us, uet_amr_gateway::MotorSample& 
         continue;
       }
       if (!have_baseline_ || link_stale_) {
-        have_baseline_ = true;  // movement during a gap is unknown: start counting from here
+        have_baseline_ = true;  // movement in a gap is unknown
       } else {
         pending_left_ticks_ += wrap_mod_delta(feedback.wheel_l_cnt, previous_left_);
         pending_right_ticks_ += wrap_mod_delta(feedback.wheel_r_cnt, previous_right_);

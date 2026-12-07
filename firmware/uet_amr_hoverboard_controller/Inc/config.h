@@ -30,6 +30,7 @@
 #define CONFIG_H
 
 #include "stm32f1xx_hal.h"
+#include "hover_link/limits.h"
 
 // ############################### TIMING & SCHEDULER #########################
 #define PWM_FREQ                16000     // PWM frequency [Hz] (1 ms = 16 buzzerTimer ticks)
@@ -130,10 +131,10 @@
 #define N_MOT_MAX               1000      // [rpm] Maximum motor speed (maps +/-1000 input to +/-N_MOT_MAX rpm)
 
 // ############################### INPUT FILTERING ############################
-// Hard cap on a wheel's commanded speed [rpm]. Keep equal to kMaxCmdRpm in the ESP32 firmware
-// (uet_amr_hardware_interface/include/hover_motor_base.hpp).
-#define INPUT_MIN              -100
-#define INPUT_MAX               100
+// Hard cap on a wheel's commanded speed [rpm], shared with the ESP32 firmware: change it in
+// common/hover_link/limits.h.
+#define INPUT_MIN              (-HOVER_MAX_WHEEL_RPM)
+#define INPUT_MAX               HOVER_MAX_WHEEL_RPM
 #define RATE                    480       // 30.0 in fixdt(1,16,4): max command slew rate per 5 ms
 #define FILTER                  6553      // 0.1  in fixdt(0,16,16): low-pass smoothing coefficient
 

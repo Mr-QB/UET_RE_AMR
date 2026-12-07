@@ -15,7 +15,7 @@ using uet_amr::Command;
 namespace flag = uet_amr::command_flag;
 namespace status = uet_amr::status;
 
-// Move `current` toward `target` by at most `accel` or `decel` (rad/s^2) over `dt` seconds.
+// Move `current` toward `target` by at most accel or decel (rad/s^2) over dt seconds.
 double ramp(double current, double target, double dt) {
   const bool speeding_up = std::fabs(target) > std::fabs(current) && target * current >= 0.0;
   const double step = (speeding_up ? kMaxWheelAccel : kMaxWheelDecel) * dt;
@@ -39,8 +39,7 @@ void Gateway::receive(const std::uint8_t* data, std::size_t length, std::uint32_
 }
 
 void Gateway::apply(const Command& command, std::uint16_t seq, std::uint32_t now_us) {
-  // E-stop latches. Clear-fault acts on its 0 -> 1 edge, and never lifts an e-stop that arrives in
-  // the same frame.
+  // E-stop latches. Clear-fault acts on its 0 -> 1 edge, never over an e-stop in the same frame.
   const bool clear_edge = (command.flags & flag::kClearFault) && !(last_flags_ & flag::kClearFault);
   if (command.flags & flag::kEstop) {
     estop_ = true;
@@ -58,7 +57,7 @@ void Gateway::apply(const Command& command, std::uint16_t seq, std::uint32_t now
 }
 
 bool Gateway::step(std::uint32_t now_us, uet_amr::Wire& feedback) {
-  // At most 100 ms, so a long pause does not turn into one huge step.
+  // At most 100 ms, so a pause is not one huge step.
   const double dt =
       have_step_ ? std::clamp(uet_amr::ts_diff(now_us, last_step_us_) / 1e6, 0.0, 0.1) : 0.0;
   last_step_us_ = now_us;
@@ -73,8 +72,8 @@ bool Gateway::step(std::uint32_t now_us, uet_amr::Wire& feedback) {
     sample_stale_ = false;
     have_sample_ = true;
   }
-  // Once stale, stay stale until something new arrives: the 32-bit clock wraps every 71.6 minutes,
-  // and an old timestamp must not look recent again.
+  // Stale stays stale until new data: the 32-bit clock wraps every 71.6 min, so an old timestamp
+  // must not look recent again.
   if (have_sample_ && uet_amr::expired(now_us, sample_rx_us_, kBaseTimeoutUs)) {
     sample_stale_ = true;
   }
@@ -94,8 +93,8 @@ bool Gateway::step(std::uint32_t now_us, uet_amr::Wire& feedback) {
   if (enabled) {
     uet_amr::robot::to_wheels({command_.linear_mm_s, command_.angular_mrad_s}, left_goal,
                               right_goal);
-    // Keep within the base's limit before ramping, so a stop does not wait for a ramp that went
-    // past it. Both wheels scale together, which keeps the curve.
+    // Cap before ramping, so a stop does not wait out a ramp that went past it. Both wheels scale
+    // together, which keeps the curve.
     const double fastest = std::max(std::fabs(left_goal), std::fabs(right_goal));
     if (fastest > base_.max_wheel_rad_s()) {
       left_goal *= base_.max_wheel_rad_s() / fastest;

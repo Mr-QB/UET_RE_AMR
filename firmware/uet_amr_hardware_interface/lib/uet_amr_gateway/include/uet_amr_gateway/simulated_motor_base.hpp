@@ -2,8 +2,7 @@
  * @file simulated_motor_base.hpp
  * @brief A motor base that is only arithmetic: two wheels that follow their target with a lag.
  *
- * It lets the Jetson side be tried on a real ESP32 before the real base is connected, and it is
- * what the gateway's tests run against.
+ * Lets the Jetson side run on a real ESP32 without the base; the gateway tests use it too.
  */
 
 #ifndef UET_AMR_GATEWAY__SIMULATED_MOTOR_BASE_HPP_
