@@ -38,6 +38,6 @@ Shared protocol library: `common/protocol` (`symlink://../../common/protocol` in
 # Build firmware
 pio run
 
-# Build and flash to ESP32 (/dev/esp32)
+# Build and flash to ESP32 (/dev/amr_base)
 pio run -t upload
 ```

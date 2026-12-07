@@ -1,3 +1,0 @@
-# Stable device symlink for ESP32/STM32 serial adapters using WCH USB-to-UART chips.
-# Requires the corresponding kernel driver (e.g. ch341).
-SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", MODE:="0666", SYMLINK+="esp32"

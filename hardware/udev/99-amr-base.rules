@@ -1,0 +1,4 @@
+# /dev/amr_base: the serial link to the robot base controller (an ESP32 on a WCH CH340/CH341/CH9102
+# adapter, vendor 1a86, at the moment). Needs the kernel driver. The name does not say what is
+# behind it, so it stays the same if the controller changes.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", MODE:="0666", SYMLINK+="amr_base"

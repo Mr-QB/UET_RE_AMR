@@ -1,9 +1,16 @@
 # One-time setup of the host itself (things a container cannot do).
 
-# Install the udev rules in hardware/udev/ (stable /dev/esp32 and /dev/rplidar names, RealSense USB access)
+# Install the udev rules in hardware/udev/ (stable /dev/amr_base and /dev/rplidar names, RealSense USB access)
 # and let the user open serial ports without sudo.
 install_udev_rules() {
   local rules_changed=false rule installed
+
+  # 99-esp32.rules became 99-amr-base.rules: drop the old copy, or it keeps creating /dev/esp32.
+  if grep -qs 'SYMLINK+="esp32"' /etc/udev/rules.d/99-esp32.rules; then
+    info "Removing the old 99-esp32.rules..."
+    sudo rm -f /etc/udev/rules.d/99-esp32.rules || return 1
+    rules_changed=true
+  fi
 
   for rule in "$REPO_ROOT"/hardware/udev/*.rules; do
     installed="/etc/udev/rules.d/$(basename "$rule")"
