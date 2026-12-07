@@ -5,18 +5,18 @@
 
 #include "uet_amr_protocol/payloads.hpp"
 
-#include "byte_order.hpp"
+#include "uet_amr_protocol/little_endian.hpp"
 
 namespace uet_amr {
 
-using detail::get_i16;
-using detail::get_i32;
-using detail::get_i8;
-using detail::get_u16;
-using detail::get_u32;
-using detail::put_i16;
-using detail::put_i32;
-using detail::put_u16;
+using little_endian::get_i16;
+using little_endian::get_i32;
+using little_endian::get_i8;
+using little_endian::get_u16;
+using little_endian::get_u32;
+using little_endian::put_i16;
+using little_endian::put_i32;
+using little_endian::put_u16;
 
 namespace {
 

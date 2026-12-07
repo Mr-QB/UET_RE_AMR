@@ -5,21 +5,14 @@
 
 #include "hover_protocol.hpp"
 
+#include "uet_amr_protocol/little_endian.hpp"
+
 namespace uet_amr_fw {
 
-namespace {
-
-inline void put_u16(std::uint8_t* out, std::uint16_t v) {
-  out[0] = static_cast<std::uint8_t>(v & 0xFFu);
-  out[1] = static_cast<std::uint8_t>((v >> 8) & 0xFFu);
-}
-
-inline std::uint16_t get_u16(const std::uint8_t* in) {
-  return static_cast<std::uint16_t>(static_cast<std::uint16_t>(in[0]) |
-                                    (static_cast<std::uint16_t>(in[1]) << 8));
-}
-
-}  // namespace
+using uet_amr::little_endian::get_i16;
+using uet_amr::little_endian::get_u16;
+using uet_amr::little_endian::put_i16;
+using uet_amr::little_endian::put_u16;
 
 HoverCommandWire encode_hover_command(const HoverCommand& cmd) {
   HoverCommandWire wire{};
@@ -28,8 +21,8 @@ HoverCommandWire encode_hover_command(const HoverCommand& cmd) {
       static_cast<std::uint16_t>(cmd.speed_r) ^ static_cast<std::uint16_t>(cmd.mode));
 
   put_u16(&wire[0], kHoverStartFrame);
-  put_u16(&wire[2], static_cast<std::uint16_t>(cmd.speed_l));
-  put_u16(&wire[4], static_cast<std::uint16_t>(cmd.speed_r));
+  put_i16(&wire[2], cmd.speed_l);
+  put_i16(&wire[4], cmd.speed_r);
   wire[6] = cmd.mode;
   wire[7] = 0;
   put_u16(&wire[8], checksum);
@@ -53,10 +46,10 @@ bool HoverParser::feed(std::uint8_t byte, HoverFeedback& out) {
     if (idx_ == kHoverFeedbackSize) {
       idx_ = 0;
 
-      const std::int16_t raw_speed_r = static_cast<std::int16_t>(get_u16(&buf_[2]));
-      const std::int16_t raw_speed_l = static_cast<std::int16_t>(get_u16(&buf_[4]));
-      const std::int16_t wheel_r_cnt = static_cast<std::int16_t>(get_u16(&buf_[6]));
-      const std::int16_t wheel_l_cnt = static_cast<std::int16_t>(get_u16(&buf_[8]));
+      const std::int16_t raw_speed_r = get_i16(&buf_[2]);
+      const std::int16_t raw_speed_l = get_i16(&buf_[4]);
+      const std::int16_t wheel_r_cnt = get_i16(&buf_[6]);
+      const std::int16_t wheel_l_cnt = get_i16(&buf_[8]);
       const std::uint16_t seq = get_u16(&buf_[10]);
       const std::uint16_t rx_checksum = get_u16(&buf_[12]);
 
