@@ -47,7 +47,6 @@ HoverCommandWire encode_hover_command(const HoverCommand& cmd);
 /// Incremental byte parser for 12-byte hoverboard feedback frames.
 class HoverParser {
  public:
-  /// Feeds one byte from the hoverboard UART; returns true when out contains a valid frame.
   bool feed(std::uint8_t byte, HoverFeedback& out);
 
   std::uint32_t rx_packets() const {

@@ -145,7 +145,7 @@ void test_no_enable_flag() {
   rig.run_ms(500, &c);
   CHECK(base.target.left_rad_s == 0.0 && base.target.right_rad_s == 0.0);
   CHECK((rig.last.status & status::kMotorsEnabled) == 0);
-  CHECK((rig.last.status & status::kCommandTimeout) == 0);  // commands are arriving
+  CHECK((rig.last.status & status::kCommandTimeout) == 0);
 }
 
 void test_command_timeout() {
@@ -155,8 +155,7 @@ void test_command_timeout() {
   rig.run_ms(1000, &c);
   CHECK(base.target.left_rad_s > 3.0);
 
-  // Commands stop. Within the timeout nothing changes; after it the robot is brought to a stop,
-  // and the old command is not used again.
+  // Commands stop: nothing changes within the timeout, then the robot is stopped for good.
   rig.run_ms(50);
   CHECK((rig.last.status & status::kCommandTimeout) == 0);
   rig.run_ms(80);
@@ -361,7 +360,7 @@ void test_base_link_lost() {
   CHECK((rig.last.status & status::kBaseLinkLost) == 0);
   base.silent = true;
   rig.run_ms(150);
-  CHECK((rig.last.status & status::kBaseLinkLost) == 0);  // not yet
+  CHECK((rig.last.status & status::kBaseLinkLost) == 0);
   rig.run_ms(100);
   CHECK((rig.last.status & status::kBaseLinkLost) != 0);
   base.silent = false;
@@ -388,9 +387,8 @@ void test_with_simulated_base() {
   CHECK_EQ(rig.last.left_ticks, rig.last.right_ticks);
 }
 
-// The 32-bit clock wraps every 71.6 minutes. If the Jetson and the motor base both go silent, an
-// old timestamp must not look recent again when the clock comes round. Step through the whole
-// silence: in 1 s strides, and in fine steps around the wrap.
+// The 32-bit clock wraps every 71.6 min: after a long silence an old timestamp must not look
+// recent. Steps through the whole silence, 1 s at a time and finely around the wrap.
 void test_stale_command_after_clock_wrap() {
   ScriptedBase base;
   Rig rig(base);

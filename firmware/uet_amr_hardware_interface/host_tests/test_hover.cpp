@@ -63,7 +63,6 @@ class FakeStream : public ByteStream {
     rx.push_back(static_cast<std::uint8_t>(checksum >> 8));
   }
 
-  // The command last written, decoded.
   HoverCommand last_command() const {
     const HoverCommandWire& w = writes.back().second;
     HoverCommand c;
@@ -263,7 +262,7 @@ void test_hover_controlled_stop() {
   run(1500, true);
   CHECK(speed_rpm > 20);
 
-  // Commands stop (the Jetson dies). The robot must be driven down, not released while it moves.
+  // Commands stop (the Jetson dies): the robot is driven down, not released while moving.
   sent.clear();
   run(2500, false);
   int released_while_moving = 0;
@@ -308,8 +307,8 @@ void test_hover_wide_speeds() {
   CHECK_EQ(static_cast<std::int16_t>(wire[4] | (wire[5] << 8)), 1000);
 }
 
-// A command far above the cap must not make the ramp wind up past it: the base is never asked for
-// more than its cap, and the stop is not delayed by a ramp that went beyond it.
+// A command far above the cap must not wind the ramp up past it: the base is never asked for more,
+// and the stop is not delayed.
 void test_hard_cap_before_ramp() {
   FakeStream stream;
   std::uint32_t now = 100000;
@@ -353,8 +352,8 @@ void test_hard_cap_before_ramp() {
   uet_amr::robot::to_wheels({2000, 500}, left, right);
   CHECK(std::fabs(static_cast<double>(at_cap.speed_r) / at_cap.speed_l - right / left) < 0.02);
 
-  // Silence. With the cap applied before the ramp, the stop takes cap / deceleration, plus the
-  // command timeout, and not the time a ramp to 24 rad/s would take.
+  // Silence. With the cap before the ramp, stopping takes cap / decel plus the command timeout,
+  // not the time a ramp from 24 rad/s would.
   stream.writes.clear();
   int ms_until_zero = -1;
   for (int i = 0; i < 4000 && ms_until_zero < 0; ++i) {

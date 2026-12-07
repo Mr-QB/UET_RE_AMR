@@ -16,6 +16,7 @@ add_executable(gateway_tests
   ../lib/uet_amr_gateway/src/gateway.cpp)
 target_include_directories(gateway_tests PRIVATE
   ../include
+  ../../../common
   ../lib/uet_amr_gateway/include
   ../../../common/protocol/tests)
 target_link_libraries(gateway_tests PRIVATE uet_amr_protocol)
