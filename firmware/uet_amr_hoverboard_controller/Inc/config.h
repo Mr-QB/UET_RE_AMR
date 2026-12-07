@@ -130,8 +130,10 @@
 #define N_MOT_MAX               1000      // [rpm] Maximum motor speed (maps +/-1000 input to +/-N_MOT_MAX rpm)
 
 // ############################### INPUT FILTERING ############################
-#define INPUT_MIN              -1000
-#define INPUT_MAX               1000
+// Hard cap on a wheel's commanded speed [rpm]. Keep equal to kMaxCmdRpm in the ESP32 firmware
+// (uet_amr_hardware_interface/include/hover_motor_base.hpp).
+#define INPUT_MIN              -100
+#define INPUT_MAX               100
 #define RATE                    480       // 30.0 in fixdt(1,16,4): max command slew rate per 5 ms
 #define FILTER                  6553      // 0.1  in fixdt(0,16,16): low-pass smoothing coefficient
 

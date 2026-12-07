@@ -1,6 +1,9 @@
 /**
  * @file main.cpp
- * @brief ESP32 hardware interface entrypoint bridging Jetson (ROS 2) and Hoverboard STM32.
+ * @brief ESP32 entrypoint: serial bytes in and out. The logic is in lib/uet_amr_gateway (the Jetson
+ *        link) and hover_motor_base (the hoverboard controller).
+ *
+ * UART0 carries link frames only: do not print anything on it.
  */
 
 #include <Arduino.h>
@@ -9,7 +12,8 @@
 #include <algorithm>
 #include <cstdint>
 
-#include "bridge.hpp"
+#include "hover_motor_base.hpp"
+#include "uet_amr_gateway/gateway.hpp"
 
 namespace {
 
@@ -17,16 +21,29 @@ constexpr int kPowerPin = 23;
 constexpr int kLedPin = 2;
 constexpr int kTrigPin = 22;
 
-constexpr std::size_t kRxChunkSize = 64;
-
 HardwareSerial HoverSerial(1);
-uet_amr_fw::HardwareBridge bridge;
+
+class HoverUart : public uet_amr_fw::ByteStream {
+ public:
+  std::size_t read(std::uint8_t* data, std::size_t max_length) override {
+    const std::size_t count =
+        std::min(static_cast<std::size_t>(HoverSerial.available()), max_length);
+    return count > 0 ? HoverSerial.readBytes(data, count) : 0;
+  }
+  void write(const std::uint8_t* data, std::size_t length) override {
+    HoverSerial.write(data, length);
+  }
+};
+
+HoverUart hover_uart;
+uet_amr_fw::HoverMotorBase motor_base(hover_uart);
+uet_amr_gateway::Gateway gateway(motor_base);
 bool led_on = false;
 
 }  // namespace
 
 void setup() {
-  Serial.setRxBufferSize(512);
+  Serial.setRxBufferSize(1024);  // must come before begin()
   Serial.setTxBufferSize(256);
   Serial.begin(uet_amr::config::kBaudRate);
 
@@ -47,42 +64,25 @@ void setup() {
 }
 
 void loop() {
-  std::uint8_t rx_buf[kRxChunkSize];
-
-  while (HoverSerial.available() > 0) {
-    const std::size_t to_read =
-        std::min(static_cast<std::size_t>(HoverSerial.available()), kRxChunkSize);
-    const std::size_t n = HoverSerial.readBytes(rx_buf, to_read);
-    if (n > 0) {
-      bridge.on_hover_bytes(rx_buf, n, static_cast<std::uint32_t>(micros()));
-    }
-  }
-
+  std::uint8_t bytes[64];
   while (Serial.available() > 0) {
-    const std::size_t to_read =
-        std::min(static_cast<std::size_t>(Serial.available()), kRxChunkSize);
-    const std::size_t n = Serial.readBytes(rx_buf, to_read);
-    if (n > 0) {
-      bridge.on_ros_bytes(rx_buf, n, static_cast<std::uint32_t>(micros()));
+    const std::size_t count = std::min(static_cast<std::size_t>(Serial.available()), sizeof(bytes));
+    const std::size_t read = Serial.readBytes(bytes, count);
+    if (read > 0) {
+      gateway.receive(bytes, read, static_cast<std::uint32_t>(micros()));
     }
   }
 
-  // Sample after RX so tx_now_us is never earlier than rx timestamps.
-  const std::uint32_t tx_now_us = static_cast<std::uint32_t>(micros());
-
-  uet_amr_fw::HoverCommandWire hover_wire{};
-  if (bridge.poll_hover_tx(tx_now_us, hover_wire)) {
-    HoverSerial.write(hover_wire.data(), hover_wire.size());
+  // Sample the clock after receiving, so it is never earlier than the bytes' arrival.
+  const std::uint32_t now_us = static_cast<std::uint32_t>(micros());
+  uet_amr::Wire feedback;
+  if (gateway.step(now_us, feedback)) {
+    Serial.write(feedback.data(), feedback.size());
   }
 
-  uet_amr::Wire ros_wire{};
-  if (bridge.poll_ros_feedback(tx_now_us, ros_wire)) {
-    Serial.write(ros_wire.data(), ros_wire.size());
-  }
-
-  const bool ros_active = bridge.is_ros_active(tx_now_us);
-  if (ros_active != led_on) {
-    digitalWrite(kLedPin, ros_active ? HIGH : LOW);
-    led_on = ros_active;
+  const bool commands_arriving = gateway.command_fresh();
+  if (commands_arriving != led_on) {
+    digitalWrite(kLedPin, commands_arriving ? HIGH : LOW);
+    led_on = commands_arriving;
   }
 }

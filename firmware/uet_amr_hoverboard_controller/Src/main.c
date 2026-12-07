@@ -74,11 +74,11 @@ int16_t board_temp_deg_c = 0;
 int16_t cmdL             = 0;
 int16_t cmdR             = 0;
 
-/* UART2 Feedback Packet (Hoverboard -> ESP32, 12 bytes @ 500 Hz) */
+/* UART2 Feedback Packet (Hoverboard -> ESP32, 14 bytes @ 500 Hz) */
 typedef struct __attribute__((packed)) {
   uint16_t start;
-  int8_t   speedR_meas;
-  int8_t   speedL_meas;
+  int16_t  speedR_meas;  // rpm, same unit and range as the command
+  int16_t  speedL_meas;
 #ifdef ENABLE_ODOMETRY
   int16_t  wheelR_cnt;
   int16_t  wheelL_cnt;
@@ -170,8 +170,8 @@ int main(void) {
         int16_t spdR = rtY_Right.n_mot;
         int16_t spdL = rtY_Left.n_mot;
         Feedback.start       = (uint16_t)SERIAL_START_FRAME;
-        Feedback.speedR_meas = (int8_t)CLAMP(spdR, -127, 127);
-        Feedback.speedL_meas = (int8_t)CLAMP(spdL, -127, 127);
+        Feedback.speedR_meas = spdR;
+        Feedback.speedL_meas = spdL;
       #ifdef ENABLE_ODOMETRY
         Feedback.wheelR_cnt  = odom_r;
         Feedback.wheelL_cnt  = odom_l;

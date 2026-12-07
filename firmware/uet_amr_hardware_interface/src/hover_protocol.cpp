@@ -53,22 +53,23 @@ bool HoverParser::feed(std::uint8_t byte, HoverFeedback& out) {
     if (idx_ == kHoverFeedbackSize) {
       idx_ = 0;
 
-      const std::int8_t raw_speed_r = static_cast<std::int8_t>(buf_[2]);
-      const std::int8_t raw_speed_l = static_cast<std::int8_t>(buf_[3]);
-      const std::int16_t wheel_r_cnt = static_cast<std::int16_t>(get_u16(&buf_[4]));
-      const std::int16_t wheel_l_cnt = static_cast<std::int16_t>(get_u16(&buf_[6]));
-      const std::uint16_t seq = get_u16(&buf_[8]);
-      const std::uint16_t rx_checksum = get_u16(&buf_[10]);
+      const std::int16_t raw_speed_r = static_cast<std::int16_t>(get_u16(&buf_[2]));
+      const std::int16_t raw_speed_l = static_cast<std::int16_t>(get_u16(&buf_[4]));
+      const std::int16_t wheel_r_cnt = static_cast<std::int16_t>(get_u16(&buf_[6]));
+      const std::int16_t wheel_l_cnt = static_cast<std::int16_t>(get_u16(&buf_[8]));
+      const std::uint16_t seq = get_u16(&buf_[10]);
+      const std::uint16_t rx_checksum = get_u16(&buf_[12]);
 
-      // Match STM32 firmware XOR over sign-extended int16 speeds and 16-bit counters.
+      // Match the STM32 firmware: XOR of the start word and all 16-bit fields.
       const std::uint16_t expected_checksum = static_cast<std::uint16_t>(
-          kHoverStartFrame ^ static_cast<std::uint16_t>(static_cast<std::int16_t>(raw_speed_r)) ^
-          static_cast<std::uint16_t>(static_cast<std::int16_t>(raw_speed_l)) ^
-          static_cast<std::uint16_t>(wheel_r_cnt) ^ static_cast<std::uint16_t>(wheel_l_cnt) ^ seq);
+          kHoverStartFrame ^ static_cast<std::uint16_t>(raw_speed_r) ^
+          static_cast<std::uint16_t>(raw_speed_l) ^ static_cast<std::uint16_t>(wheel_r_cnt) ^
+          static_cast<std::uint16_t>(wheel_l_cnt) ^ seq);
 
       if (rx_checksum == expected_checksum) {
         out.speed_r_rpm = raw_speed_r;
-        out.speed_l_rpm = (raw_speed_l == -128) ? 127 : static_cast<std::int8_t>(-raw_speed_l);
+        out.speed_l_rpm =
+            (raw_speed_l == INT16_MIN) ? INT16_MAX : static_cast<std::int16_t>(-raw_speed_l);
         out.wheel_l_cnt = wheel_l_cnt;
         out.wheel_r_cnt = wheel_r_cnt;
         out.seq = seq;

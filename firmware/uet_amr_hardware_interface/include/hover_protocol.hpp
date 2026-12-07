@@ -19,7 +19,7 @@ inline constexpr int kHoverTxPin = 17;
 inline constexpr std::uint16_t kHoverStartFrame = 0xABCDu;
 inline constexpr std::int32_t kHoverTicksMod = 9000;
 inline constexpr std::size_t kHoverCommandSize = 10;
-inline constexpr std::size_t kHoverFeedbackSize = 12;
+inline constexpr std::size_t kHoverFeedbackSize = 14;
 
 inline constexpr std::uint8_t kDriveModeSpeed = 0;
 inline constexpr std::uint8_t kDriveModeCoast = 1;
@@ -32,8 +32,8 @@ struct HoverCommand {
 };
 
 struct HoverFeedback {
-  std::int8_t speed_l_rpm = 0;  // Normalized: positive = forward
-  std::int8_t speed_r_rpm = 0;  // Positive = forward
+  std::int16_t speed_l_rpm = 0;  // Same unit and range as the command; positive = forward
+  std::int16_t speed_r_rpm = 0;
   std::int16_t wheel_l_cnt = 0;
   std::int16_t wheel_r_cnt = 0;
   std::uint16_t seq = 0;

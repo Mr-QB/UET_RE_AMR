@@ -39,17 +39,17 @@ Closed-loop Field Oriented Control (FOC) speed-mode firmware for dual-wheel diff
 
 A serial timeout (`0.8 s`) triggers a safe ramp-down via `OPEN_MODE`.
 
-### Feedback (`Controller → Host`, 12 bytes @ `500 Hz`)
+### Feedback (`Controller → Host`, 14 bytes @ `500 Hz`)
 
 | Offset | Type | Field | Description |
 |---:|---|---|---|
 | `0..1` | `uint16_t` | `start` | Start marker (`0xABCD`) |
-| `2` | `int8_t` | `speedR_meas` | Right wheel speed (`-127..127` rpm, clamped) |
-| `3` | `int8_t` | `speedL_meas` | Left wheel speed (`-127..127` rpm, clamped) |
-| `4..5` | `int16_t` | `wheelR_cnt` | Right Hall ticks (`mod 9000`) |
-| `6..7` | `int16_t` | `wheelL_cnt` | Left Hall ticks (`mod 9000`) |
-| `8..9` | `uint16_t` | `seq` | Wrapping sequence counter (`0..65535`) |
-| `10..11` | `uint16_t` | `checksum` | `start ^ (uint16_t)(int16_t)speedR_meas ^ (uint16_t)(int16_t)speedL_meas ^ (uint16_t)wheelR_cnt ^ (uint16_t)wheelL_cnt ^ seq` |
+| `2..3` | `int16_t` | `speedR_meas` | Right wheel speed, rpm (same unit and range as the command) |
+| `4..5` | `int16_t` | `speedL_meas` | Left wheel speed, rpm |
+| `6..7` | `int16_t` | `wheelR_cnt` | Right Hall ticks (`mod 9000`) |
+| `8..9` | `int16_t` | `wheelL_cnt` | Left Hall ticks (`mod 9000`) |
+| `10..11` | `uint16_t` | `seq` | Wrapping sequence counter (`0..65535`) |
+| `12..13` | `uint16_t` | `checksum` | `start ^ (uint16_t)(int16_t)speedR_meas ^ (uint16_t)(int16_t)speedL_meas ^ (uint16_t)wheelR_cnt ^ (uint16_t)wheelL_cnt ^ seq` |
 
 ---
 
