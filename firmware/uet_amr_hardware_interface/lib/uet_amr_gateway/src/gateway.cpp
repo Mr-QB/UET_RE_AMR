@@ -15,11 +15,29 @@ using uet_amr::Command;
 namespace flag = uet_amr::command_flag;
 namespace status = uet_amr::status;
 
-// Move `current` toward `target` by at most accel or decel (rad/s^2) over dt seconds.
-double ramp(double current, double target, double dt) {
-  const bool speeding_up = std::fabs(target) > std::fabs(current) && target * current >= 0.0;
-  const double step = (speeding_up ? kMaxWheelAccel : kMaxWheelDecel) * dt;
-  return current + std::clamp(target - current, -step, step);
+// How far toward its goal a wheel may go this step (1 = all the way): at most accel or decel
+// (rad/s^2) over dt seconds.
+double reachable(double current, double goal, double dt) {
+  const double distance = std::fabs(goal - current);
+  if (distance == 0.0) {
+    return 1.0;
+  }
+  const bool speeding_up = std::fabs(goal) > std::fabs(current) && goal * current >= 0.0;
+  return std::min(1.0, (speeding_up ? kMaxWheelAccel : kMaxWheelDecel) * dt / distance);
+}
+
+// Move both wheels along the straight line to their goals, as far as the slower one may go. The
+// wheels keep their ratio and arrive together, so the robot keeps its curve while it ramps.
+void ramp(double& left, double& right, double left_goal, double right_goal, double dt) {
+  const double fraction =
+      std::min(reachable(left, left_goal, dt), reachable(right, right_goal, dt));
+  if (fraction >= 1.0) {
+    left = left_goal;
+    right = right_goal;
+  } else {
+    left += fraction * (left_goal - left);
+    right += fraction * (right_goal - right);
+  }
 }
 
 // Counters wrap, they do not overflow.
@@ -104,13 +122,29 @@ bool Gateway::step(std::uint32_t now_us, uet_amr::Wire& feedback) {
   if (estop_) {
     left_rad_s_ = right_rad_s_ = 0.0;  // stop at once, with the brake on
   } else {
-    left_rad_s_ = ramp(left_rad_s_, left_goal, dt);
-    right_rad_s_ = ramp(right_rad_s_, right_goal, dt);
+    ramp(left_rad_s_, right_rad_s_, left_goal, right_goal, dt);
   }
+
+  // The ramp ending is not the wheels stopped. After driving, hold them at speed 0 until they
+  // really have, then let go. Not after an e-stop or with brake-hold: those already hold.
+  const bool driving = enabled || left_rad_s_ != 0.0 || right_rad_s_ != 0.0;
+  if (driving) {
+    was_driving_ = true;
+    holding_ = false;
+  } else if (was_driving_) {
+    was_driving_ = false;
+    holding_ = !estop_ && !(command_.flags & flag::kBrakeHold);
+    hold_start_us_ = now_us;
+    settled_ = false;
+  }
+  if (holding_) {
+    update_hold(now_us, base_alive);
+  }
+
   MotorTarget target;
   target.left_rad_s = left_rad_s_;
   target.right_rad_s = right_rad_s_;
-  target.enable = enabled || left_rad_s_ != 0.0 || right_rad_s_ != 0.0;
+  target.enable = driving || holding_;
   target.brake_hold = estop_ || (command_.flags & flag::kBrakeHold);
   base_.set_target(target);
 
@@ -128,6 +162,23 @@ bool Gateway::step(std::uint32_t now_us, uet_amr::Wire& feedback) {
   }
   feedback = make_feedback(now_us, enabled, fresh, base_alive);
   return true;
+}
+
+void Gateway::update_hold(std::uint32_t now_us, bool base_alive) {
+  const double limit_mrad_s = kHoldReleaseRadS * 1000.0;
+  const bool slow = base_alive && std::abs(sample_.left_speed_mrad_s) < limit_mrad_s &&
+                    std::abs(sample_.right_speed_mrad_s) < limit_mrad_s;
+  if (!slow) {
+    settled_ = false;
+  } else if (!settled_) {
+    settled_ = true;
+    settled_since_us_ = now_us;
+  }
+  // Without a measurement only the time limit releases it.
+  if ((settled_ && uet_amr::expired(now_us, settled_since_us_, kHoldSettleUs)) ||
+      uet_amr::expired(now_us, hold_start_us_, kHoldMaxUs) || estop_) {
+    holding_ = false;
+  }
 }
 
 uet_amr::Wire Gateway::make_feedback(std::uint32_t now_us, bool enabled, bool command_fresh,

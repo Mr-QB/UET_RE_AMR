@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace uet_amr_fw {
 
@@ -63,12 +64,29 @@ bool HoverMotorBase::update(std::uint32_t now_us, uet_amr_gateway::MotorSample& 
       if (!parser_.feed(bytes[i], feedback)) {
         continue;
       }
-      if (!have_baseline_ || link_stale_) {
-        have_baseline_ = true;  // movement in a gap is unknown
-      } else {
-        pending_left_ticks_ += wrap_mod_delta(feedback.wheel_l_cnt, previous_left_);
-        pending_right_ticks_ += wrap_mod_delta(feedback.wheel_r_cnt, previous_right_);
+      // A frame can be corrupt and still pass the checksum. Drop one whose counters are out of
+      // range or have moved more than the wheels can: its ticks would be a spike in the odometry.
+      const bool in_range = feedback.wheel_l_cnt >= 0 && feedback.wheel_l_cnt < kHoverTicksMod &&
+                            feedback.wheel_r_cnt >= 0 && feedback.wheel_r_cnt < kHoverTicksMod;
+      std::int32_t left_delta = 0;  // a gap hides movement: the first frame is only a baseline
+      std::int32_t right_delta = 0;
+      bool plausible = in_range;
+      if (in_range && have_baseline_ && !link_stale_) {
+        left_delta = wrap_mod_delta(feedback.wheel_l_cnt, previous_left_);
+        right_delta = wrap_mod_delta(feedback.wheel_r_cnt, previous_right_);
+        plausible = std::abs(left_delta) <= kMaxTickDelta && std::abs(right_delta) <= kMaxTickDelta;
       }
+      if (!plausible) {
+        ++rejected_frames_;
+        if (!in_range || rejected_frames_ < kRejectsBeforeRebaseline) {
+          continue;
+        }
+        left_delta = right_delta = 0;  // it keeps coming: the counters really jumped
+      }
+      rejected_frames_ = 0;
+      have_baseline_ = true;
+      pending_left_ticks_ += left_delta;
+      pending_right_ticks_ += right_delta;
       previous_left_ = feedback.wheel_l_cnt;
       previous_right_ = feedback.wheel_r_cnt;
       left_speed_mrad_s_ = rpm_to_mrad_s(feedback.speed_l_rpm);

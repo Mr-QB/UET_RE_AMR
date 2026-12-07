@@ -44,7 +44,7 @@ using HoverCommandWire = std::array<std::uint8_t, kHoverCommandSize>;
 /// Encodes a 10-byte command frame for the hoverboard STM32 controller.
 HoverCommandWire encode_hover_command(const HoverCommand& cmd);
 
-/// Incremental byte parser for 12-byte hoverboard feedback frames.
+/// Incremental byte parser for 14-byte hoverboard feedback frames.
 class HoverParser {
  public:
   bool feed(std::uint8_t byte, HoverFeedback& out);

@@ -36,6 +36,11 @@ inline constexpr std::uint32_t kHoverLinkTimeoutUs = 100000u;  // no feedback fo
 // straight is 81 rpm and a 1 rad/s spin is 26; only both together (107) pass it, and then both
 // wheels slow by the same factor.
 inline constexpr std::int16_t kMaxCmdRpm = HOVER_MAX_WHEEL_RPM;
+// Largest tick change between two accepted frames: 3x the cap, over a 120 ms gap at most.
+inline constexpr std::int32_t kMaxTickDelta =
+    3 * kMaxCmdRpm * uet_amr::config::kTicksPerRev * (kHoverLinkTimeoutUs / 1000 + 20) / 60000;
+// This many rejected frames in a row: the counters really jumped, so take the new ones.
+inline constexpr int kRejectsBeforeRebaseline = 3;
 inline constexpr double kRpmPerRadS = 60.0 / (2.0 * uet_amr::robot::kPi);
 inline constexpr double kMradSPerRpm = 1000.0 * 2.0 * uet_amr::robot::kPi / 60.0;
 
@@ -72,6 +77,7 @@ class HoverMotorBase : public uet_amr_gateway::MotorBase {
   // The controller's wheel counters wrap at 9000. A feedback gap (restart, cable) may hide any
   // movement, so the first frame after one only sets the baseline.
   bool have_baseline_ = false;
+  int rejected_frames_ = 0;
   bool link_stale_ = true;
   std::uint32_t last_rx_us_ = 0;
   std::int16_t previous_left_ = 0;
