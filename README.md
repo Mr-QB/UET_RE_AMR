@@ -51,7 +51,8 @@ UET_RE_AMR/
 │   ├── uet_amr_hardware/     # ros2_control plugin that talks to the ESP32
 │   └── uet_amr_protocol      # symlink to common/protocol/
 ├── firmware/
-│   └── uet_amr_hardware_interface/   # ESP32 firmware (PlatformIO)
+│   ├── uet_amr_hoverboard_controller/  # STM32 motor control & wheel odometry firmware
+│   └── uet_amr_hardware_interface/     # ESP32 hardware bridge firmware (PlatformIO)
 ├── hardware/    # udev rules, electrical schematics, PCB layouts, mechanical CAD designs
 ├── docs/        # Guides
 ├── scripts/     # helpers used by amr
