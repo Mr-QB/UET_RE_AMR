@@ -113,8 +113,7 @@ HoverCommand HardwareBridge::compute_hover_command(std::uint32_t now_us) const {
     return {0, 0, kDriveModeLock};
   }
   if (!motors_enabled(now_us)) {
-    const bool brake_hold =
-        have_cmd_ && (last_cmd_.flags & uet_amr::command_flag::kBrakeHold) != 0;
+    const bool brake_hold = have_cmd_ && (last_cmd_.flags & uet_amr::command_flag::kBrakeHold) != 0;
     return {0, 0, brake_hold ? kDriveModeLock : kDriveModeCoast};
   }
 
