@@ -110,7 +110,9 @@ void test_hover_ticks() {
   CHECK_EQ(s.left_tick_delta, 12);
   CHECK_EQ(s.right_tick_delta, -10);
 
-  // The counters wrap at 9000, in both directions.
+  // The counters wrap at 9000, in both directions. (Start from a new baseline near the wrap.)
+  now += 300000;
+  base.update(now, s);
   now += 10000;
   stream.feed(0, 0, 8995, 4);
   base.update(now, s);
@@ -169,6 +171,75 @@ void test_hover_garbage_is_ignored() {
   stream.feed(10, 10, 100, 100);
   stream.rx[5] ^= 0x10;  // a corrupted frame
   CHECK(!base.update(now + 10000, s));
+}
+
+// A corrupt frame that still passes the checksum must not show up as a burst of ticks.
+void test_hover_tick_spike() {
+  FakeStream stream;
+  std::uint32_t now = 1000;
+  stream.clock_us = &now;
+  HoverMotorBase base(stream);
+  MotorSample s;
+  int biggest = 0, total = 0;
+  auto frame = [&](int left, int right) {
+    now += 10000;
+    stream.feed(0, 0, left, right);
+    if (base.update(now, s)) {
+      biggest = std::max({biggest, std::abs(s.left_tick_delta), std::abs(s.right_tick_delta)});
+      total += s.left_tick_delta;
+    }
+  };
+  frame(1000, 1000);
+  frame(1012, 1000);
+  frame(5000, 1000);  // corrupt: a valid frame with a counter that cannot be right
+  frame(1024, 1000);
+  CHECK(biggest <= kMaxTickDelta);
+  CHECK_EQ(total, 24);  // the real movement is all there
+}
+
+void test_hover_counter_range() {
+  FakeStream stream;
+  std::uint32_t now = 1000;
+  stream.clock_us = &now;
+  HoverMotorBase base(stream);
+  MotorSample s;
+  stream.feed(0, 0, 100, 100);
+  CHECK(base.update(now, s));
+  now += 10000;
+  stream.feed(0, 0, 9000, 100);  // the counters only count 0..8999
+  CHECK(!base.update(now, s));
+  now += 10000;
+  stream.feed(0, 0, -5, 100);
+  CHECK(!base.update(now, s));
+  now += 10000;
+  stream.feed(0, 0, 105, 100);
+  CHECK(base.update(now, s));
+  CHECK_EQ(s.left_tick_delta, 5);
+}
+
+// If the counters really did jump (the STM32 restarted), the new ones are taken after a few frames.
+void test_hover_real_jump() {
+  FakeStream stream;
+  std::uint32_t now = 1000;
+  stream.clock_us = &now;
+  HoverMotorBase base(stream);
+  MotorSample s;
+  stream.feed(0, 0, 1000, 1000);
+  CHECK(base.update(now, s));
+  for (int i = 1; i < kRejectsBeforeRebaseline; ++i) {
+    now += 10000;
+    stream.feed(0, 0, 3000, 3000);
+    CHECK(!base.update(now, s));
+  }
+  now += 10000;
+  stream.feed(0, 0, 3000, 3000);
+  CHECK(base.update(now, s));  // taken as the new baseline
+  CHECK_EQ(s.left_tick_delta, 0);
+  now += 10000;
+  stream.feed(0, 0, 3012, 2995);
+  CHECK(base.update(now, s));
+  CHECK_EQ(s.left_tick_delta, 12);
+  CHECK_EQ(s.right_tick_delta, -5);
 }
 
 void test_hover_commands() {

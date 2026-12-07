@@ -22,6 +22,11 @@ inline constexpr std::uint32_t kBaseTimeoutUs = 200000;    // no sample for this
 
 // Wheel accel/decel limits, rad/s^2 (about 0.8 and 1.2 m/s^2). Placeholders until braking is
 // measured.
+// After the ramp reaches zero the wheels are held (speed 0) until they have really stopped: below
+// kHoldReleaseRadS for kHoldSettleUs, or kHoldMaxUs at most.
+inline constexpr double kHoldReleaseRadS = 0.5;
+inline constexpr std::uint32_t kHoldSettleUs = 50000;
+inline constexpr std::uint32_t kHoldMaxUs = 1000000;
 inline constexpr double kMaxWheelAccel = 10.0;
 inline constexpr double kMaxWheelDecel = 15.0;
 
@@ -50,6 +55,7 @@ class Gateway {
 
  private:
   void apply(const uet_amr::Command& command, std::uint16_t seq, std::uint32_t now_us);
+  void update_hold(std::uint32_t now_us, bool base_alive);
   uet_amr::Wire make_feedback(std::uint32_t now_us, bool enabled, bool command_fresh,
                               bool base_alive);
 
@@ -82,6 +88,13 @@ class Gateway {
   bool have_step_ = false;
   std::uint32_t next_feedback_us_ = 0;
   bool feedback_started_ = false;
+
+  // Holding at speed 0 after driving, until the wheels have stopped.
+  bool was_driving_ = false;
+  bool holding_ = false;
+  bool settled_ = false;
+  std::uint32_t hold_start_us_ = 0;
+  std::uint32_t settled_since_us_ = 0;
   std::uint16_t tx_seq_ = 0;
 };
 

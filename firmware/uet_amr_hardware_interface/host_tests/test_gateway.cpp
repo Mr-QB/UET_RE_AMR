@@ -17,6 +17,9 @@ void test_hover_commands();
 void test_hover_send_schedule();
 void test_hover_controlled_stop();
 void test_hover_wide_speeds();
+void test_hover_tick_spike();
+void test_hover_counter_range();
+void test_hover_real_jump();
 void test_hard_cap_before_ramp();
 
 int g_checks = 0;
@@ -200,6 +203,176 @@ void test_acceleration_limit() {
   rig.run_ms(100, &stop);
   CHECK(before - base.target.left_rad_s <= kMaxWheelDecel * 0.1 + 1e-9);
   CHECK(before - base.target.left_rad_s > kMaxWheelAccel * 0.1);
+}
+
+// Both wheels of a command, as the gateway will ask for them.
+void wheels_of(const Command& c, double& left, double& right) {
+  uet_amr::robot::to_wheels({c.linear_mm_s, c.angular_mrad_s}, left, right);
+}
+
+// While ramping the two wheels keep the ratio of their goals, so the robot keeps its curve.
+void test_ramp_keeps_the_curve() {
+  ScriptedBase base;
+  Rig rig(base);
+  const Command arc = drive(400, 1000);
+  double goal_l = 0.0, goal_r = 0.0;
+  wheels_of(arc, goal_l, goal_r);
+
+  auto ratio_ok = [&] {
+    const double l = base.target.left_rad_s, r = base.target.right_rad_s;
+    return std::fabs(l * goal_r - r * goal_l) < 1e-6;
+  };
+  bool from_rest = true;
+  for (int i = 0; i < 2000; ++i) {
+    rig.run_ms(1, &arc);
+    from_rest = from_rest && ratio_ok();
+  }
+  CHECK(from_rest);
+  CHECK(std::fabs(base.target.left_rad_s - goal_l) < 1e-6);
+
+  // Stopping: the same ratio all the way down, and both wheels arrive at zero on the same step.
+  bool stopping = true;
+  int left_zero_at = -1, right_zero_at = -1;
+  for (int i = 0; i < 3000; ++i) {
+    rig.run_ms(1);
+    stopping = stopping && ratio_ok();
+    if (left_zero_at < 0 && base.target.left_rad_s == 0.0) {
+      left_zero_at = i;
+    }
+    if (right_zero_at < 0 && base.target.right_rad_s == 0.0) {
+      right_zero_at = i;
+    }
+  }
+  CHECK(stopping);
+  CHECK(left_zero_at > 0);
+  CHECK_EQ(left_zero_at, right_zero_at);
+}
+
+// Wheels commanded freely: one reverses while the other keeps its speed, or they swap speeds.
+void test_ramp_with_independent_wheels() {
+  ScriptedBase base;
+  Rig rig(base);
+  const Command forward = drive(300, 0);
+  rig.run_ms(1500, &forward);
+  const double held = base.target.right_rad_s;
+
+  // Left reverses, right stays: right must not move, and left obeys its limits per step.
+  double goal_l = 0.0, goal_r = 0.0;
+  const Command pivot = drive(0, 1333);
+  wheels_of(pivot, goal_l, goal_r);
+  CHECK(goal_l < 0.0 && goal_r > 0.0);
+  double previous = base.target.left_rad_s;
+  bool limits_kept = true, right_still = true;
+  for (int i = 0; i < 2000; ++i) {
+    rig.run_ms(1, &pivot);
+    const double step = base.target.left_rad_s - previous;
+    limits_kept = limits_kept && step >= -kMaxWheelDecel * 0.001 - 1e-9 &&
+                  step <= kMaxWheelAccel * 0.001 + 1e-9;
+    right_still = right_still && std::fabs(base.target.right_rad_s - held) < 0.02;
+    previous = base.target.left_rad_s;
+  }
+  CHECK(limits_kept);
+  CHECK(right_still);
+  CHECK(std::fabs(base.target.left_rad_s - goal_l) < 1e-6);
+
+  // Swap the two speeds: one wheel slows while the other speeds up. Neither overshoots, and they
+  // arrive together.
+  const Command a = drive(250, 300);
+  const Command b = drive(250, -300);
+  double al = 0.0, ar = 0.0, bl = 0.0, br = 0.0;
+  wheels_of(a, al, ar);
+  wheels_of(b, bl, br);
+  rig.run_ms(3000, &a);
+  int left_at = -1, right_at = -1;
+  bool overshoot = false;
+  for (int i = 0; i < 3000; ++i) {
+    rig.run_ms(1, &b);
+    overshoot = overshoot || base.target.left_rad_s < std::fmin(al, bl) - 1e-9 ||
+                base.target.right_rad_s > std::fmax(ar, br) + 1e-9;
+    if (left_at < 0 && std::fabs(base.target.left_rad_s - bl) < 1e-9) {
+      left_at = i;
+    }
+    if (right_at < 0 && std::fabs(base.target.right_rad_s - br) < 1e-9) {
+      right_at = i;
+    }
+  }
+  CHECK(!overshoot);
+  CHECK(left_at > 0);
+  CHECK_EQ(left_at, right_at);
+}
+
+// The ramp reaching zero is not the wheels stopped: they are held until they have.
+void test_hold_until_stopped() {
+  ScriptedBase base;
+  Rig rig(base);
+  const Command c = drive(300, 0);
+  rig.run_ms(1000, &c);
+  base.sample.left_speed_mrad_s = 3000;  // still rolling at 3 rad/s
+  base.sample.right_speed_mrad_s = 3000;
+
+  rig.run_ms(1000);  // commands stop; the ramp ends well within this
+  CHECK(base.target.left_rad_s == 0.0 && base.target.right_rad_s == 0.0);
+  CHECK(base.target.enable);  // held at speed 0, not released
+
+  // Once they have stopped it lets go, but not before they have stayed slow for a moment.
+  base.sample.left_speed_mrad_s = 0;
+  base.sample.right_speed_mrad_s = 0;
+  rig.run_ms(20);
+  CHECK(base.target.enable);
+  rig.run_ms(100);
+  CHECK(!base.target.enable);
+}
+
+// A wheel that never slows (or a base that goes quiet) does not hold forever.
+void test_hold_has_a_limit() {
+  ScriptedBase base;
+  Rig rig(base);
+  const Command c = drive(300, 0);
+  rig.run_ms(1000, &c);
+  base.sample.left_speed_mrad_s = 3000;
+  base.sample.right_speed_mrad_s = 3000;
+  rig.run_ms(500);
+  CHECK(base.target.enable);
+  rig.run_ms(1500);
+  CHECK(!base.target.enable);
+
+  // Pushed by hand afterwards: no new hold, the wheels stay free.
+  base.sample.left_speed_mrad_s = 3000;
+  rig.run_ms(500);
+  CHECK(!base.target.enable);
+
+  // The base goes quiet while held: the time limit alone releases it.
+  rig.run_ms(1000, &c);
+  base.silent = true;
+  rig.run_ms(500);
+  CHECK(base.target.enable);
+  rig.run_ms(1500);
+  CHECK(!base.target.enable);
+}
+
+// E-stop and brake-hold already hold the wheels, so the hold must not get in their way.
+void test_hold_yields_to_estop_and_brake() {
+  ScriptedBase base;
+  Rig rig(base);
+  const Command c = drive(300, 0);
+  rig.run_ms(1000, &c);
+  base.sample.left_speed_mrad_s = 3000;
+  base.sample.right_speed_mrad_s = 3000;
+  rig.run_ms(500);  // ramp done, holding
+  CHECK(base.target.enable);
+  rig.send(drive(0, 0, flag::kEnable | flag::kEstop));
+  rig.run_ms(5);
+  CHECK(!base.target.enable);
+  CHECK(base.target.brake_hold);
+
+  ScriptedBase other;
+  Rig braked(other);
+  braked.run_ms(1000, &c);
+  other.sample.left_speed_mrad_s = 3000;
+  braked.send(drive(0, 0, flag::kEnable | flag::kBrakeHold));  // the last command, then silence
+  braked.run_ms(1000);
+  CHECK(!other.target.enable);  // goes straight to the brake, no hold first
+  CHECK(other.target.brake_hold);
 }
 
 void test_estop_latches() {
@@ -433,6 +606,11 @@ int main() {
       {"command timeout and resume", test_command_timeout},
       {"timeout before the first command", test_timeout_before_first_command},
       {"acceleration limits", test_acceleration_limit},
+      {"ramp keeps the curve", test_ramp_keeps_the_curve},
+      {"ramp with independent wheels", test_ramp_with_independent_wheels},
+      {"held until the wheels have stopped", test_hold_until_stopped},
+      {"the hold has a limit", test_hold_has_a_limit},
+      {"the hold yields to e-stop and brake", test_hold_yields_to_estop_and_brake},
       {"e-stop latches, clear-fault edge", test_estop_latches},
       {"e-stop wins over clear-fault", test_estop_wins_over_clear},
       {"duplicate and late commands ignored", test_duplicates_and_late_frames_ignored},
@@ -451,6 +629,9 @@ int main() {
       {"hover: frames never close together", test_hover_send_schedule},
       {"hover: controlled stop after a timeout", test_hover_controlled_stop},
       {"hover: int16 speeds both ways", test_hover_wide_speeds},
+      {"hover: a corrupt frame does not spike the ticks", test_hover_tick_spike},
+      {"hover: counters out of range", test_hover_counter_range},
+      {"hover: a real jump re-baselines", test_hover_real_jump},
       {"hard cap applies before the ramp", test_hard_cap_before_ramp},
   };
   int failed = 0;
