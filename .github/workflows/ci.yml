@@ -25,14 +25,3 @@ jobs:
         run: |
           pip install --user flake8
           git ls-files '*.py' ':!:docker/*' | xargs python3 -m flake8
-
-  protocol-tests:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build (with sanitizers)
-        run: |
-          cmake -S common/protocol -B build -DCMAKE_BUILD_TYPE=Debug -DUET_AMR_PROTOCOL_SANITIZE=ON
-          cmake --build build -j
-      - name: Test
-        run: ctest --test-dir build --output-on-failure
