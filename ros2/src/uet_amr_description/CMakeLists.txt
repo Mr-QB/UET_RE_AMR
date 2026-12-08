@@ -30,7 +30,7 @@ file(WRITE "${geometry_file}"
   "    wheel_radius: ${wheel_radius}\n"
   "    wheel_separation: ${wheel_separation}\n")
 
-install(DIRECTORY launch urdf DESTINATION share/${PROJECT_NAME})
+install(DIRECTORY launch meshes urdf DESTINATION share/${PROJECT_NAME})
 install(FILES "${geometry_file}" DESTINATION share/${PROJECT_NAME}/config)
 
 ament_package()

@@ -1,0 +1,58 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:macro name="depth_camera" params="frame_id parent *origin">
+        <link name="${frame_id}">
+            <visual>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <box size="0.025 0.065 0.025"/>
+                </geometry>
+                <material name="silver_cam">
+                    <color rgba="0.75 0.75 0.75 1.0"/>
+                </material>
+            </visual>
+
+            <visual>
+                <origin xyz="0 -0.0325 0" rpy="0 0 0"/>
+                <geometry>
+                    <cylinder length="0.025" radius="0.0125"/>
+                </geometry>
+                <material name="silver_cam"/>
+            </visual>
+
+            <visual>
+                <origin xyz="0 0.0325 0" rpy="0 0 0"/>
+                <geometry>
+                    <cylinder length="0.025" radius="0.0125"/>
+                </geometry>
+                <material name="silver_cam"/>
+            </visual>
+
+            <collision>
+                <origin xyz="0 0 0" rpy="0 0 0"/>
+                <geometry>
+                    <box size="0.025 0.090 0.025"/>
+                </geometry>
+            </collision>
+
+            <inertial>
+                <mass value="0.072"/>
+                <inertia ixx="0.00005" ixy="0.0" ixz="0.0" iyy="0.00001" iyz="0.0" izz="0.00005"/>
+            </inertial>
+        </link>
+
+        <joint name="${frame_id}_joint" type="fixed">
+            <parent link="${parent}"/>
+            <child link="${frame_id}"/>
+            <xacro:insert_block name="origin"/>
+        </joint>
+
+        <link name="${frame_id}_optical"/>
+
+        <joint name="${frame_id}_optical_joint" type="fixed">
+            <parent link="${frame_id}"/>
+            <child link="${frame_id}_optical"/>
+            <origin xyz="0 0 0" rpy="-1.570796 0 -1.570796"/>
+        </joint>
+    </xacro:macro>
+</robot>
