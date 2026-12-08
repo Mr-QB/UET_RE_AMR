@@ -8,6 +8,8 @@
 
 #include <Arduino.h>
 #include <HardwareSerial.h>
+#include <esp_system.h>
+#include <esp_task_wdt.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -20,6 +22,24 @@ namespace {
 constexpr int kPowerPin = 23;
 constexpr int kLedPin = 2;
 constexpr int kTrigPin = 22;
+
+// If loop() stops running, the ESP32 restarts. The hoverboard then stops by itself, after the
+// STM32's own serial timeout.
+constexpr std::uint32_t kWatchdogMs = 1000;
+
+// After a watchdog or panic restart the hoverboard is still on, and the power pulse below is a long
+// button press, which switches it off.
+bool restarted_by_fault() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_TASK_WDT:
+    case ESP_RST_INT_WDT:
+    case ESP_RST_WDT:
+    case ESP_RST_PANIC:
+      return true;
+    default:
+      return false;
+  }
+}
 
 HardwareSerial HoverSerial(1);
 
@@ -52,15 +72,26 @@ void setup() {
   HoverSerial.begin(uet_amr_fw::kHoverBaudRate, SERIAL_8N1, uet_amr_fw::kHoverRxPin,
                     uet_amr_fw::kHoverTxPin);
 
-  pinMode(kPowerPin, OUTPUT);
   pinMode(kTrigPin, OUTPUT);
   pinMode(kLedPin, OUTPUT);
-
   digitalWrite(kTrigPin, LOW);
   digitalWrite(kLedPin, LOW);
-  digitalWrite(kPowerPin, HIGH);
-  delay(2000);
-  pinMode(kPowerPin, INPUT);
+
+  if (!restarted_by_fault()) {
+    pinMode(kPowerPin, OUTPUT);
+    digitalWrite(kPowerPin, HIGH);
+    delay(2000);
+    pinMode(kPowerPin, INPUT);
+  }
+
+  // After the power pulse: its delay is longer than the timeout. Only the loop task is watched
+  // (loop() never lets the idle task of its core run).
+  esp_task_wdt_config_t watchdog = {};
+  watchdog.timeout_ms = kWatchdogMs;
+  watchdog.idle_core_mask = 1u << 0;
+  watchdog.trigger_panic = true;
+  esp_task_wdt_reconfigure(&watchdog);
+  enableLoopWDT();
 }
 
 void loop() {
