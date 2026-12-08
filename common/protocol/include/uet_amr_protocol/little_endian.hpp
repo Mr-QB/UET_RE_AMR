@@ -1,18 +1,18 @@
 /**
- * @file byte_order.hpp
+ * @file little_endian.hpp
  * @brief Little-endian reads and writes: the wire format is defined here, byte by byte.
  *
- * Private to the library. Nothing is ever read by overlaying a struct on a buffer, so the result
+ * Nothing is ever read by overlaying a struct on a buffer, so the result
  * does not depend on the CPU's byte order or on struct padding.
  */
 
-#ifndef UET_AMR_PROTOCOL__BYTE_ORDER_HPP_
-#define UET_AMR_PROTOCOL__BYTE_ORDER_HPP_
+#ifndef UET_AMR_PROTOCOL__LITTLE_ENDIAN_HPP_
+#define UET_AMR_PROTOCOL__LITTLE_ENDIAN_HPP_
 
 #include <cstdint>
 
 namespace uet_amr {
-namespace detail {
+namespace little_endian {
 
 inline void put_u16(std::uint8_t* p, std::uint16_t v) {
   p[0] = static_cast<std::uint8_t>(v & 0xFFu);
@@ -67,7 +67,7 @@ inline std::int32_t get_i32(const std::uint8_t* p) {
                           : static_cast<std::int32_t>(-static_cast<std::int64_t>(~u) - 1);
 }
 
-}  // namespace detail
+}  // namespace little_endian
 }  // namespace uet_amr
 
-#endif  // UET_AMR_PROTOCOL__BYTE_ORDER_HPP_
+#endif  // UET_AMR_PROTOCOL__LITTLE_ENDIAN_HPP_

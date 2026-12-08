@@ -7,7 +7,7 @@
 
 #include <algorithm>
 
-#include "byte_order.hpp"
+#include "uet_amr_protocol/little_endian.hpp"
 
 namespace uet_amr {
 
@@ -26,10 +26,10 @@ Wire encode(const Frame& frame) {
   Wire out{};
   out[offset::kSync] = kSyncLo;
   out[offset::kSync + 1] = kSyncHi;
-  detail::put_u16(&out[offset::kSeq], frame.seq);
-  detail::put_u32(&out[offset::kTimestamp], frame.timestamp_us);
+  little_endian::put_u16(&out[offset::kSeq], frame.seq);
+  little_endian::put_u32(&out[offset::kTimestamp], frame.timestamp_us);
   std::copy(frame.payload.begin(), frame.payload.end(), out.begin() + offset::kPayload);
-  detail::put_u16(&out[offset::kCrc], crc16(out.data(), offset::kCrc));
+  little_endian::put_u16(&out[offset::kCrc], crc16(out.data(), offset::kCrc));
   return out;
 }
 
@@ -37,12 +37,12 @@ Status decode(const std::uint8_t* bytes, Frame& frame) {
   if (bytes[offset::kSync] != kSyncLo || bytes[offset::kSync + 1] != kSyncHi) {
     return Status::kBadSync;
   }
-  if (crc16(bytes, offset::kCrc) != detail::get_u16(&bytes[offset::kCrc])) {
+  if (crc16(bytes, offset::kCrc) != little_endian::get_u16(&bytes[offset::kCrc])) {
     return Status::kBadCrc;
   }
 
-  frame.seq = detail::get_u16(&bytes[offset::kSeq]);
-  frame.timestamp_us = detail::get_u32(&bytes[offset::kTimestamp]);
+  frame.seq = little_endian::get_u16(&bytes[offset::kSeq]);
+  frame.timestamp_us = little_endian::get_u32(&bytes[offset::kTimestamp]);
   std::copy(bytes + offset::kPayload, bytes + offset::kPayload + kPayloadSize,
             frame.payload.begin());
   return Status::kOk;
