@@ -19,7 +19,7 @@ Closed-loop Field Oriented Control (FOC) speed-mode firmware for dual-wheel diff
 
 - **Target MCU:** STM32F103RCT6 (72 MHz, 48 KB RAM, 256 KB Flash).
 - **Host Serial (`USART2`):** `PA2` (TX), `PA3` (RX) — **3.3 V logic only (not 5 V tolerant)**, `921600` bps, 8N1.
-- **Wheel Polarity:** `INVERT_L_DIRECTION` enabled in [`Inc/config.h`](Inc/config.h) so positive `speedL`/`speedR` drive both wheels forward.
+- **Wheel Polarity:** `INVERT_L_DIRECTION` enabled in [`common/hover_link/wheels.h`](../../common/hover_link/wheels.h). Commands, speeds and ticks are all positive when a wheel rolls forward.
 - **Key Parameters ([`Inc/config.h`](Inc/config.h)):** `I_MOT_MAX = 20 A`, `I_DC_MAX = 17 A`, `N_MOT_MAX = 1000 rpm`, `LOCK_ID_AMP = 3 A`, `SERIAL_TIMEOUT = 160` (`0.8 s` @ `200 Hz`).
 
 ---
@@ -46,8 +46,8 @@ A serial timeout (`0.8 s`) triggers a safe ramp-down via `OPEN_MODE`.
 | `0..1` | `uint16_t` | `start` | Start marker (`0xABCD`) |
 | `2..3` | `int16_t` | `speedR_meas` | Right wheel speed, rpm (same unit and range as the command) |
 | `4..5` | `int16_t` | `speedL_meas` | Left wheel speed, rpm |
-| `6..7` | `int16_t` | `wheelR_cnt` | Right Hall ticks (`mod 9000`) |
-| `8..9` | `int16_t` | `wheelL_cnt` | Left Hall ticks (`mod 9000`) |
+| `6..7` | `int16_t` | `wheelR_cnt` | Right Hall ticks (`mod 9000`), up = forward |
+| `8..9` | `int16_t` | `wheelL_cnt` | Left Hall ticks (`mod 9000`), up = forward |
 | `10..11` | `uint16_t` | `seq` | Wrapping sequence counter (`0..65535`) |
 | `12..13` | `uint16_t` | `checksum` | `start ^ (uint16_t)(int16_t)speedR_meas ^ (uint16_t)(int16_t)speedL_meas ^ (uint16_t)wheelR_cnt ^ (uint16_t)wheelL_cnt ^ seq` |
 

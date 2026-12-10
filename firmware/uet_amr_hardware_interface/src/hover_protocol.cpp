@@ -94,8 +94,7 @@ bool HoverParser::feed(std::uint8_t byte, std::uint32_t now_us, HoverFeedback& o
 
       if (rx_checksum == expected_checksum) {
         out.speed_r_rpm = raw_speed_r;
-        out.speed_l_rpm =
-            (raw_speed_l == INT16_MIN) ? INT16_MAX : static_cast<std::int16_t>(-raw_speed_l);
+        out.speed_l_rpm = raw_speed_l;
         out.wheel_l_cnt = wheel_l_cnt;
         out.wheel_r_cnt = wheel_r_cnt;
         out.seq = seq;

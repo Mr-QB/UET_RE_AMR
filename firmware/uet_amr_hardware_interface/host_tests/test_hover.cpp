@@ -37,10 +37,10 @@ class FakeStream : public ByteStream {
     writes.push_back({*clock_us, wire});
   }
 
-  // Feedback as the STM32 sends it: 14 bytes, int16 rpm for right then left (left negated),
-  // counters mod 9000.
+  // Feedback as the STM32 sends it: 14 bytes, int16 rpm for right then left, counters mod
+  // 9000. Positive and counting up mean forward.
   void feed(int left_rpm, int right_rpm, int left_count, int right_count) {
-    feed_raw(static_cast<std::int16_t>(-left_rpm), static_cast<std::int16_t>(right_rpm), left_count,
+    feed_raw(static_cast<std::int16_t>(left_rpm), static_cast<std::int16_t>(right_rpm), left_count,
              right_count);
   }
 
@@ -368,9 +368,9 @@ void test_hover_wide_speeds() {
 
   // The extremes of int16 do not wrap around or overflow.
   now += 10000;
-  stream.feed_raw(INT16_MIN, INT16_MAX, 0, 0);  // left raw -32768 is +32767 forward
+  stream.feed_raw(INT16_MIN, INT16_MAX, 0, 0);
   CHECK(base.update(now, s));
-  CHECK_EQ(s.left_speed_mrad_s, INT16_MAX);  // saturates in mrad/s
+  CHECK_EQ(s.left_speed_mrad_s, INT16_MIN);  // saturates in mrad/s
   CHECK_EQ(s.right_speed_mrad_s, INT16_MAX);
 
   // The command side uses the same int16 rpm.
