@@ -11,6 +11,7 @@
 #include "hover_motor_base.hpp"
 #include "test_util.hpp"
 #include "uet_amr_gateway/gateway.hpp"
+#include "uet_amr_protocol/little_endian.hpp"
 
 namespace {
 
@@ -439,4 +440,39 @@ void test_hard_cap_before_ramp() {
       uet_amr::config::kCommandTimeoutMs + 1000.0 * cap_rad_s / uet_amr_gateway::kMaxWheelDecel;
   CHECK(ms_until_zero > 0);
   CHECK(ms_until_zero <= expected_ms + 50);
+}
+
+void test_hover_drop_count() {
+  HoverParser parser;
+  std::uint32_t now = 0xFFFFF000u;  // the clock wraps during the test
+  auto feed = [&](std::uint32_t after_ms, std::uint16_t seq) {
+    now += after_ms * 1000u;
+    std::uint8_t wire[uet_amr_fw::kHoverFeedbackSize] = {};
+    uet_amr::little_endian::put_u16(wire, uet_amr_fw::kHoverStartFrame);
+    uet_amr::little_endian::put_u16(wire + 10, seq);
+    uet_amr::little_endian::put_u16(wire + 12, uet_amr_fw::kHoverStartFrame ^ seq);
+    uet_amr_fw::HoverFeedback out;
+    for (const std::uint8_t byte : wire) {
+      parser.feed(byte, now, out);
+    }
+    return parser.dropped_packets();
+  };
+
+  CHECK_EQ(feed(0, 65535), 0u);
+  CHECK_EQ(feed(2, 0), 0u);            // wrap
+  CHECK_EQ(feed(6, 3), 2u);            // two lost
+  CHECK_EQ(feed(0, 3), 2u);            // repeat
+  CHECK_EQ(feed(10000, 5003), 5001u);  // long outage: the number matches the time
+  CHECK_EQ(parser.restarts(), 0u);
+  CHECK_EQ(feed(3000, 100), 5001u);  // restart: it does not
+  CHECK_EQ(parser.restarts(), 1u);
+  CHECK_EQ(feed(1000, 101), 5001u);  // the next frame, read late
+  CHECK_EQ(feed(1000, 20), 5001u);   // restart soon after the last one
+  CHECK_EQ(parser.restarts(), 2u);
+  CHECK_EQ(feed(10000, 200), 5001u);  // restart that looks like a short step forward
+  CHECK_EQ(parser.restarts(), 3u);
+  CHECK_EQ(feed(0, 300), 5100u);  // frames lost while loop() was stalled
+  CHECK_EQ(parser.restarts(), 3u);
+  CHECK_EQ(feed(1990, 1320), 6119u);  // just under 2 s, but past 1000 frames
+  CHECK_EQ(parser.restarts(), 3u);
 }

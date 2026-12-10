@@ -20,6 +20,7 @@ inline constexpr std::uint16_t kHoverStartFrame = 0xABCDu;
 inline constexpr std::int32_t kHoverTicksMod = 9000;
 inline constexpr std::size_t kHoverCommandSize = 10;
 inline constexpr std::size_t kHoverFeedbackSize = 14;
+inline constexpr std::uint32_t kHoverFeedbackPeriodUs = 2000u;  // the STM32 sends at 500 Hz
 
 inline constexpr std::uint8_t kDriveModeSpeed = 0;
 inline constexpr std::uint8_t kDriveModeCoast = 1;
@@ -47,7 +48,8 @@ HoverCommandWire encode_hover_command(const HoverCommand& cmd);
 /// Incremental byte parser for 14-byte hoverboard feedback frames.
 class HoverParser {
  public:
-  bool feed(std::uint8_t byte, HoverFeedback& out);
+  /// now_us is the local clock when the byte was read.
+  bool feed(std::uint8_t byte, std::uint32_t now_us, HoverFeedback& out);
 
   std::uint32_t rx_packets() const {
     return rx_packets_;
@@ -57,6 +59,11 @@ class HoverParser {
     return dropped_packets_;
   }
 
+  /// STM32 restarts seen: its counter does not match the time that has passed.
+  std::uint32_t restarts() const {
+    return restarts_;
+  }
+
   std::uint16_t last_missed() const {
     return last_missed_;
   }
@@ -64,6 +71,8 @@ class HoverParser {
   void reset();
 
  private:
+  void count(std::uint16_t seq, std::uint32_t now_us);
+
   std::array<std::uint8_t, kHoverFeedbackSize> buf_{};
   std::size_t idx_ = 0;
   std::uint8_t prev_byte_ = 0;
@@ -71,6 +80,8 @@ class HoverParser {
   std::uint32_t rx_packets_ = 0;
   std::uint32_t dropped_packets_ = 0;
   std::uint16_t last_missed_ = 0;
+  std::uint32_t restarts_ = 0;
+  std::uint32_t last_us_ = 0;
   std::uint16_t last_seq_ = 0;
   bool has_seq_ = false;
 };

@@ -5,7 +5,11 @@
 
 #include "hover_protocol.hpp"
 
+#include <algorithm>
+#include <cstdlib>
+
 #include "uet_amr_protocol/little_endian.hpp"
+#include "uet_amr_protocol/sequence.hpp"
 
 namespace uet_amr_fw {
 
@@ -33,7 +37,36 @@ void HoverParser::reset() {
   *this = HoverParser();
 }
 
-bool HoverParser::feed(std::uint8_t byte, HoverFeedback& out) {
+// The number alone cannot tell a long outage from an STM32 restart, so compare it with the time.
+void HoverParser::count(std::uint16_t seq, std::uint32_t now_us) {
+  last_missed_ = 0;
+  if (has_seq_) {
+    const std::uint16_t step = static_cast<std::uint16_t>(seq - last_seq_);
+    const std::uint32_t expected = (now_us - last_us_) / kHoverFeedbackPeriodUs;
+    // Slack for a late loop() and for the two clocks drifting apart.
+    const std::uint32_t slack = std::min<std::uint32_t>(50u + expected / 32u, 1000u);
+    const bool short_gap = step <= uet_amr::kSeqMaxGap && expected <= uet_amr::kSeqMaxGap;
+    const bool matches_time =
+        expected + slack > uet_amr::kSeqMaxGap &&
+        std::abs(static_cast<std::int16_t>(step - static_cast<std::uint16_t>(expected))) <=
+            static_cast<int>(slack);
+
+    // Steps 0 and 1 are a repeat or the next frame, however late it was read.
+    if (step > 1) {
+      if (short_gap || matches_time) {
+        last_missed_ = static_cast<std::uint16_t>(step - 1u);
+        dropped_packets_ += last_missed_;
+      } else if (seq <= expected + slack) {
+        ++restarts_;  // it can only have counted this far since starting again
+      }
+    }
+  }
+  has_seq_ = true;
+  last_seq_ = seq;
+  last_us_ = now_us;
+}
+
+bool HoverParser::feed(std::uint8_t byte, std::uint32_t now_us, HoverFeedback& out) {
   const std::uint16_t start_word = static_cast<std::uint16_t>(
       (static_cast<std::uint16_t>(byte) << 8) | static_cast<std::uint16_t>(prev_byte_));
 
@@ -67,15 +100,7 @@ bool HoverParser::feed(std::uint8_t byte, HoverFeedback& out) {
         out.wheel_r_cnt = wheel_r_cnt;
         out.seq = seq;
 
-        if (has_seq_) {
-          const std::uint16_t expected_seq = static_cast<std::uint16_t>(last_seq_ + 1u);
-          last_missed_ = static_cast<std::uint16_t>(seq - expected_seq);
-          dropped_packets_ += last_missed_;
-        } else {
-          has_seq_ = true;
-          last_missed_ = 0;
-        }
-        last_seq_ = seq;
+        count(seq, now_us);
         ++rx_packets_;
         prev_byte_ = 0;
         return true;
