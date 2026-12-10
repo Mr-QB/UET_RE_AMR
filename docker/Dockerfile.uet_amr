@@ -14,3 +14,10 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     (rosdep update --rosdistro jazzy || true) && \
     ([ -z "$(find /tmp/pkgxml -name package.xml)" ] || rosdep install --from-paths /tmp/pkgxml --ignore-src -y) && \
     rm -rf /tmp/pkgxml /var/lib/apt/lists/*
+
+# rplidar_ros 2.1.4: Jazzy's apt 2.1.0 writes past the end of the scan and crashes. Remove once Jazzy has it.
+ADD https://github.com/Slamtec/rplidar_ros/archive/24cc9b6dea97e045bda1408eaa867ce730fd3fc3.tar.gz /tmp/rplidar.tar.gz
+RUN source /opt/ros/jazzy/setup.bash && mkdir /tmp/rplidar && tar -xzf /tmp/rplidar.tar.gz -C /tmp/rplidar && \
+    cd /tmp/rplidar && colcon build --merge-install --install-base /opt/rplidar \
+      --cmake-args -DCMAKE_BUILD_TYPE=Release && \
+    rm -rf /tmp/rplidar /tmp/rplidar.tar.gz

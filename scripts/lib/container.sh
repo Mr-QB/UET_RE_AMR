@@ -6,7 +6,7 @@
 CONTAINER_NAME=uet_amr_dev
 WORKSPACE=/workspaces/isaac_ros-dev                  # where ros2/ appears inside the container
 ENV_FILE="$REPO_ROOT/docker/amr.env"
-ROS_BASE_SETUP='source /opt/ros/jazzy/setup.bash'
+ROS_BASE_SETUP='source /opt/ros/jazzy/setup.bash; source /opt/rplidar/setup.bash'   # rplidar: see Dockerfile.uet_amr
 ROS_SETUP="$ROS_BASE_SETUP; [ -f install/setup.bash ] && source install/setup.bash"
 ROUTER_COMMAND='exec ros2 run rmw_zenoh_cpp rmw_zenohd'
 
