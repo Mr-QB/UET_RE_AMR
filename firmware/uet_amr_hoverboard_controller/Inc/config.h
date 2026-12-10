@@ -30,7 +30,7 @@
 #define CONFIG_H
 
 #include "stm32f1xx_hal.h"
-#include "hover_link/limits.h"
+#include "hover_link/wheels.h"
 
 // ############################### TIMING & SCHEDULER #########################
 #define PWM_FREQ                16000     // PWM frequency [Hz] (1 ms = 16 buzzerTimer ticks)
@@ -121,9 +121,7 @@
 #define MOTOR_LEFT_ENA                    // Enable LEFT motor
 #define MOTOR_RIGHT_ENA                   // Enable RIGHT motor
 
-// Direction polarity so positive speedL / speedR commands drive both wheels forward
-#define INVERT_L_DIRECTION
-// #define INVERT_R_DIRECTION
+// Motor direction (INVERT_L/R_DIRECTION) is set in common/hover_link/wheels.h.
 
 #define DIAG_ENA                1         // Motor diagnostics: 0 = Disabled, 1 = Enabled
 #define I_MOT_MAX               20        // [A]   Maximum single-motor phase current (Level 1 FOC limit)
@@ -132,7 +130,7 @@
 
 // ############################### INPUT FILTERING ############################
 // Hard cap on a wheel's commanded speed [rpm], shared with the ESP32 firmware: change it in
-// common/hover_link/limits.h.
+// common/hover_link/wheels.h.
 #define INPUT_MIN              (-HOVER_MAX_WHEEL_RPM)
 #define INPUT_MAX               HOVER_MAX_WHEEL_RPM
 #define RATE                    480       // 30.0 in fixdt(1,16,4): max command slew rate per 5 ms

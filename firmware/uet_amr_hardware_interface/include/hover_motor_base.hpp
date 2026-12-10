@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "hover_link/limits.h"
+#include "hover_link/wheels.h"
 #include "hover_protocol.hpp"
 #include "uet_amr_gateway/motor_base.hpp"
 
@@ -32,7 +32,7 @@ class ByteStream {
 inline constexpr std::uint32_t kHoverTxPeriodUs = 10000u;      // one command every 10 ms
 inline constexpr std::uint32_t kHoverLinkTimeoutUs = 100000u;  // no feedback for this long: gap
 
-// Hard cap on a wheel's speed, rpm, shared with the STM32 (common/hover_link/limits.h). 0.7 m/s
+// Hard cap on a wheel's speed, rpm, shared with the STM32 (common/hover_link/wheels.h). 0.7 m/s
 // straight is 81 rpm and a 1 rad/s spin is 26; only both together (107) pass it, and then both
 // wheels slow by the same factor.
 inline constexpr std::int16_t kMaxCmdRpm = HOVER_MAX_WHEEL_RPM;
