@@ -17,6 +17,7 @@ void test_hover_commands();
 void test_hover_send_schedule();
 void test_hover_controlled_stop();
 void test_hover_wide_speeds();
+void test_hover_drop_count();
 void test_hover_tick_spike();
 void test_hover_counter_range();
 void test_hover_real_jump();
@@ -629,6 +630,7 @@ int main() {
       {"hover: frames never close together", test_hover_send_schedule},
       {"hover: controlled stop after a timeout", test_hover_controlled_stop},
       {"hover: int16 speeds both ways", test_hover_wide_speeds},
+      {"hover: drop count", test_hover_drop_count},
       {"hover: a corrupt frame does not spike the ticks", test_hover_tick_spike},
       {"hover: counters out of range", test_hover_counter_range},
       {"hover: a real jump re-baselines", test_hover_real_jump},

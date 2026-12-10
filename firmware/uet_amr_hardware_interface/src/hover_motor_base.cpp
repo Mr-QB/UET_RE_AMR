@@ -61,7 +61,7 @@ bool HoverMotorBase::update(std::uint32_t now_us, uet_amr_gateway::MotorSample& 
        count = stream_.read(bytes, sizeof(bytes))) {
     for (std::size_t i = 0; i < count; ++i) {
       HoverFeedback feedback;
-      if (!parser_.feed(bytes[i], feedback)) {
+      if (!parser_.feed(bytes[i], now_us, feedback)) {
         continue;
       }
       // A frame can be corrupt and still pass the checksum. Drop one whose counters are out of
