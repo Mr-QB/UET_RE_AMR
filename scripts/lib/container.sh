@@ -56,7 +56,7 @@ start_container() {
     --name "$CONTAINER_NAME" --label "uet_amr.fingerprint=$(container_fingerprint)"
 
     # Hardware access: all devices, the GPU, the host network (ROS discovery), shared memory.
-    --privileged --network host --ipc=host --gpus all
+    --privileged --network host --ipc=host --gpus all --ulimit rtprio=99
     -e NVIDIA_DRIVER_CAPABILITIES=all
 
     # Run as the host user, so files written to ros2/ belong to you.

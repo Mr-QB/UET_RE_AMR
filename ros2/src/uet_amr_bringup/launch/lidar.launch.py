@@ -24,7 +24,7 @@ def generate_launch_description():
         ),
         Node(
             package='rplidar_ros',
-            executable='rplidar_node',
+            executable='rplidar_composition',
             name='rplidar_node',
             parameters=[{
                 'channel_type': 'serial',
