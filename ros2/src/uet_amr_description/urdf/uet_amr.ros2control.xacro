@@ -1,5 +1,4 @@
 <?xml version="1.0"?>
-<!-- The ros2_control block: connects the two wheels to the ESP32 (uet_amr_hardware). -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:macro name="uet_amr_ros2_control" params="serial_port">
     <ros2_control name="uet_amr" type="system">

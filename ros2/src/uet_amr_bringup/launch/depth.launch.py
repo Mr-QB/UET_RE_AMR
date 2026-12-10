@@ -1,9 +1,4 @@
-"""
-Start the Intel RealSense D435i through realsense2_camera.
-
-Topics are under /camera/camera/: depth, color, aligned_depth_to_color and imu.
-Its TF tree hangs from `camera_link`.
-"""
+"""RealSense D435i, topics under /camera/camera/."""
 
 from launch import LaunchDescription
 from launch.actions import IncludeLaunchDescription
@@ -14,7 +9,6 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    """Describe what to launch."""
     return LaunchDescription([
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(

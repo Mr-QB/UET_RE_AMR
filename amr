@@ -1,6 +1,6 @@
 #!/bin/bash
 # UET AMR: set up, build and run the robot software in its Docker container.
-# Works on the Jetson (robot) and on an x86 PC with an NVIDIA GPU. See docs/setup.md.
+# Works on the Jetson (robot) and on an x86 PC with an NVIDIA GPU.
 set -e
 
 ROOT="$(dirname "$(readlink -f "$0")")"

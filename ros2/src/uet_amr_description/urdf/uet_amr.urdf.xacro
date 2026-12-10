@@ -1,13 +1,7 @@
 <?xml version="1.0"?>
 <!--
-  UET AMR description: CAD body, two driven wheels, four casters, RPLIDAR A3 and RealSense D435i, plus the
-  ros2_control block that connects the wheels to the ESP32 (uet_amr_hardware).
-
-  base_link is the root frame (no base_footprint: this is a 2D robot). The wheel radius and separation are not
-  written here: they are read from robot_geometry.yaml, generated from common/config.yaml (the one place that
-  defines them). The wheel meshes keep their CAD position; only the joint axis uses the configured separation.
-
-  The meshes are from an older CAD and are placeholders until the new CAD replaces them.
+  base_link is the root frame (no base_footprint: this is a 2D robot). Wheel radius and separation come from
+  common/config.yaml via robot_geometry.yaml. The meshes are placeholders from an older CAD.
 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="uet_amr">
   <xacro:arg name="serial_port" default="/dev/amr_base"/>

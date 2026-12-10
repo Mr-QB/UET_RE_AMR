@@ -13,7 +13,7 @@ if is_jetson; then PLATFORM=arm64-jetpack; else PLATFORM=amd64; fi
 BASE_IMAGE="$(cat "$REPO_ROOT/docker/isaac-ros-base")-$PLATFORM"
 
 
-# --- Build context -----------------------------------------------------------------------------------
+# --- Build context ---
 # Our layer installs the workspace's apt dependencies with rosdep. rosdep reads package.xml files, but
 # copying the real ones into the image would rebuild it on every version edit or new package. So we
 # write ONE stub package.xml that lists the combined, sorted set of external dependencies. The image
@@ -65,7 +65,7 @@ generate_package_stub() {
 }
 
 
-# --- Is the image up to date? ------------------------------------------------------------------------
+# --- Is the image up to date? ---
 
 # A hash of everything that goes into the image: our Dockerfile, the base image tag, the dependency stub
 # (and on the Jetson NVIDIA's RealSense Dockerfile).
@@ -83,7 +83,7 @@ image_is_up_to_date() {
 }
 
 
-# --- Building ----------------------------------------------------------------------------------------
+# --- Building ---
 
 # Jetson only. Compiling librealsense takes 15+ minutes, so the result is tagged with a hash of its inputs
 # and reused while that tag exists (unlike Docker's build cache, it survives `docker builder prune`).

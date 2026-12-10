@@ -1,8 +1,4 @@
-"""
-Publish the robot description with robot_state_publisher, built from uet_amr.urdf.xacro.
-
-Use `serial_port:=/dev/ttyUSB0` to change the ESP32 device in the ros2_control block.
-"""
+"""Publish the robot description."""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -19,7 +15,6 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    """Describe what to launch."""
     xacro_file = PathJoinSubstitution([
         FindPackageShare('uet_amr_description'),
         'urdf',

@@ -11,7 +11,7 @@ ROS_SETUP="$ROS_BASE_SETUP; [ -f install/setup.bash ] && source install/setup.ba
 ROUTER_COMMAND='exec ros2 run rmw_zenoh_cpp rmw_zenohd'
 
 
-# --- Host quirks the container has to work around ----------------------------------------------------
+# --- Host quirks the container has to work around ---
 
 # The container runs as the host user, so it needs the host's GPU device groups.
 gpu_group_ids() { getent group video render | cut -d: -f3 | sort -u; }
@@ -24,7 +24,7 @@ host_driver_libs_in_usr_lib() {
 }
 
 
-# --- Is the running container still right? -----------------------------------------------------------
+# --- Is the running container still right? ---
 
 # A fingerprint of everything the container was created from. It is stored as a label, and a running
 # container is reused only while the label still matches. (The image ID changes on every build even
@@ -47,7 +47,7 @@ container_is_current() {
 }
 
 
-# --- Starting ----------------------------------------------------------------------------------------
+# --- Starting ---
 
 start_container() {
   local options=(
@@ -107,7 +107,7 @@ ensure_container() {
 }
 
 
-# --- Using -------------------------------------------------------------------------------------------
+# --- Using ---
 
 # Run a shell snippet in the container, with ROS sourced and the workspace as working directory.
 # The workspace's own install/ is sourced too, unless CONTAINER_SETUP says otherwise.

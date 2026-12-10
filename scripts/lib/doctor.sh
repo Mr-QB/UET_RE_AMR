@@ -58,7 +58,7 @@ group() {
 }
 
 
-# --- The individual tests ----------------------------------------------------------------------------
+# --- The individual tests ---
 
 docker_is_new_enough() { [ "$(docker version -f '{{.Server.Version}}' | cut -d. -f1)" -ge 23 ]; }
 
@@ -96,7 +96,7 @@ udev_rules_installed() {
 user_in_group() { id -nG "$USER" | grep -qw "$1"; }
 
 
-# --- The report --------------------------------------------------------------------------------------
+# --- The report ---
 
 run_doctor() {
   local machine="x86 PC"

@@ -1,8 +1,4 @@
-"""
-Start the robot_localization EKF, which fuses wheel odometry and the D435i IMU.
-
-It publishes /odometry/filtered and the odom -> base_link transform.
-"""
+"""EKF: wheel odometry + IMU -> /odometry/filtered and odom -> base_link."""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -13,7 +9,6 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    """Describe what to launch."""
     ekf_params = PathJoinSubstitution([
         FindPackageShare('uet_amr_base'),
         'config',

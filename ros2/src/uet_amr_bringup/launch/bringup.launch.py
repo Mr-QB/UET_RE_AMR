@@ -1,11 +1,4 @@
-"""
-Bring up the whole robot: the base (ESP32, controllers, EKF), the RPLIDAR A3 and the D435i.
-
-Start it with `ros2 launch uet_amr_bringup bringup.launch.py`. Add `serial_port:=/dev/ttyUSB0`
-to use another ESP32 device, or `lidar_port:=/dev/ttyUSB1` to use another lidar device.
-Add `sim:=true` to run against Isaac Sim, which replaces the ESP32 and the sensors.
-Add `foxglove:=true` to stream the topics to Foxglove (see foxglove.launch.py).
-"""
+"""Whole robot: base, lidar and depth camera."""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
@@ -17,7 +10,6 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def include(package, launch_file, **kwargs):
-    """Include another package's launch file."""
     return IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             PathJoinSubstitution([
@@ -31,7 +23,6 @@ def include(package, launch_file, **kwargs):
 
 
 def generate_launch_description():
-    """Describe what to launch."""
     return LaunchDescription([
         DeclareLaunchArgument(
             'serial_port',

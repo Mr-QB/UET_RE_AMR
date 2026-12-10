@@ -1,4 +1,4 @@
-"""View-only Foxglove bridge on ws://<robot-ip>:<foxglove_port> (default 8765)."""
+"""View-only Foxglove bridge."""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -8,7 +8,6 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    """Describe what to launch."""
     return LaunchDescription([
         DeclareLaunchArgument(
             'sim',

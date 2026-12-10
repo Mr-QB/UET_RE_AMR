@@ -1,8 +1,4 @@
-"""
-Start the Slamtec RPLIDAR A3, which publishes LaserScan on /scan in the `front_lidar` frame.
-
-Use `lidar_port:=/dev/ttyUSB1` to change the serial device (default /dev/rplidar).
-"""
+"""RPLIDAR A3: /scan in the front_lidar frame."""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -12,7 +8,6 @@ from launch_ros.actions import Node
 
 
 def generate_launch_description():
-    """Describe what to launch."""
     return LaunchDescription([
         # Named lidar_port, not serial_port: an included launch file shares its parent's
         # arguments, and bringup.launch.py already has a serial_port for the ESP32.

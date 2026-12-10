@@ -1,8 +1,4 @@
-"""
-Save the map being built by slam_toolbox: map_saver_cli (.yaml + .pgm), then the pose graph.
-
-Use `map_filename:=<name>` (default my_map) and `map_directory:=<dir>` (default: ros2/maps).
-"""
+"""Save slam_toolbox's map (.yaml + .pgm) and pose graph."""
 
 import os
 from launch import LaunchDescription
@@ -23,7 +19,6 @@ def _ensure_map_directory(context):
 
 
 def generate_launch_description():
-    """Describe what to launch."""
     current_dir = os.path.dirname(os.path.realpath(__file__))
     workspace_src_maps = os.path.abspath(os.path.join(current_dir, '..', '..', '..', 'maps'))
 
@@ -41,7 +36,7 @@ def generate_launch_description():
 
     full_path = PathJoinSubstitution([map_directory, map_filename])
 
-    # 1. Save the map image (.yaml + .pgm) for Nav2
+    # Map image for Nav2
     save_map_cmd = ExecuteProcess(
         cmd=['ros2', 'run', 'nav2_map_server', 'map_saver_cli',
              '-f', full_path,
@@ -53,8 +48,7 @@ def generate_launch_description():
         output='screen'
     )
 
-    # 2. Ask slam_toolbox to serialize its pose graph (.posegraph + .data),
-    # to continue mapping later
+    # Pose graph, to continue mapping later
     serialize_map_cmd = ExecuteProcess(
         cmd=['ros2', 'service', 'call', '/slam_toolbox/serialize_map',
              'slam_toolbox/srv/SerializePoseGraph',
@@ -62,7 +56,7 @@ def generate_launch_description():
         output='screen'
     )
 
-    # Serialize only after map_saver_cli has exited successfully; both use the same filename prefix.
+    # Serialize only after map_saver_cli succeeds.
     serialize_after_save = RegisterEventHandler(
         OnProcessExit(
             target_action=save_map_cmd,

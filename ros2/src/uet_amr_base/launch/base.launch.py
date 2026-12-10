@@ -1,11 +1,4 @@
-"""
-Start the UET AMR base: robot description, controller manager, the two controllers and the EKF.
-
-Use `serial_port:=/dev/ttyUSB0` to change the ESP32 device (default /dev/amr_base).
-Use `sim:=true` for Isaac Sim, which stands in for the ESP32 and the controllers: the sim then
-publishes /diff_drive_controller/odom and takes /diff_drive_controller/cmd_vel itself.
-Drive it with geometry_msgs/TwistStamped on /diff_drive_controller/cmd_vel.
-"""
+"""Base: description, controllers and EKF. In sim, Isaac Sim replaces the ESP32 and controllers."""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
@@ -18,7 +11,6 @@ from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
-    """Describe what to launch."""
     controllers = PathJoinSubstitution([
         FindPackageShare('uet_amr_base'),
         'config',
@@ -77,7 +69,6 @@ def generate_launch_description():
             arguments=['diff_drive_controller', '--controller-manager-timeout', '60'],
             condition=UnlessCondition(LaunchConfiguration('sim')),
         ),
-        # Fuses the odometry that diff_drive_controller publishes with the IMU.
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 PathJoinSubstitution([
