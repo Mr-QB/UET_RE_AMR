@@ -28,8 +28,7 @@ def generate_launch_description():
                 'frame_id': 'front_lidar',
                 'inverted': False,
                 'angle_compensate': True,
-                # The default (Sensitivity) can crash rplidar_composition (heap corruption).
-                'scan_mode': 'Standard',
+                'scan_mode': '',  # '' = the A3's default mode
             }],
             output='screen',
             # The node exits when the lidar is not powered or enumerated yet; try again.
