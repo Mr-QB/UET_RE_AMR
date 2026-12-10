@@ -10,6 +10,7 @@
 
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>foxglove_bridge</exec_depend>
   <exec_depend>realsense2_camera</exec_depend>
   <exec_depend>rplidar_ros</exec_depend>
 

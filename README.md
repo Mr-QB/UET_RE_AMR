@@ -34,6 +34,8 @@ cd UET_RE_AMR
 ./amr run ros2 launch uet_amr_bringup bringup.launch.py
 ```
 
+Add `foxglove:=true` to watch the robot from [Foxglove](https://foxglove.dev) on another machine: open a connection to `ws://<robot-ip>:8765`. It is view-only. Change the port with `foxglove_port:=<port>`.
+
 Other commands: `./amr doctor` (check requirements), `./amr shell` (open a shell in the container), `./amr gen-config` (after editing `common/config.yaml`), `./amr down` (remove it), `./amr` (usage).
 
 ---
