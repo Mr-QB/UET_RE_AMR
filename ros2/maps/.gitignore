@@ -1,7 +1,11 @@
 # Exclude all maps by default
 *.pgm
 *.yaml
+*.posegraph
+*.data
 
 # Include required deployment maps
 !gd2.pgm
 !gd2.yaml
+!gd2.posegraph
+!gd2.data

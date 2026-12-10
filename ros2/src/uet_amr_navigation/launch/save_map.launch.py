@@ -40,11 +40,12 @@ def generate_launch_description():
     save_map_cmd = ExecuteProcess(
         cmd=['ros2', 'run', 'nav2_map_server', 'map_saver_cli',
              '-f', full_path,
+             # The thresholds are flags of the CLI; as ROS parameters they are ignored.
+             '--free', '0.25', '--occ', '0.65',
              # map_saver_cli gives up on /map after 2 s by default; DDS discovery here
              # (zenoh bridge, several /map publishers) is sometimes slower, so saving
              # failed intermittently.
-             '--ros-args', '-p', 'free_thresh:=0.25', '-p', 'occupied_thresh:=0.65',
-             '-p', 'save_map_timeout:=10.0'],
+             '--ros-args', '-p', 'save_map_timeout:=10.0'],
         output='screen'
     )
 
