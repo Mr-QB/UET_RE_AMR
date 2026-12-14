@@ -20,7 +20,7 @@ Closed-loop Field Oriented Control (FOC) speed-mode firmware for dual-wheel diff
 - **Target MCU:** STM32F103RCT6 (72 MHz, 48 KB RAM, 256 KB Flash).
 - **Host Serial (`USART2`):** `PA2` (TX), `PA3` (RX) — **3.3 V logic only (not 5 V tolerant)**, `921600` bps, 8N1.
 - **Wheel Polarity:** `INVERT_L_DIRECTION` enabled in [`common/hover_link/wheels.h`](../../common/hover_link/wheels.h). Commands, speeds and ticks are all positive when a wheel rolls forward.
-- **Key Parameters ([`Inc/config.h`](Inc/config.h)):** `I_MOT_MAX = 20 A`, `I_DC_MAX = 17 A`, `N_MOT_MAX = 1000 rpm`, `LOCK_ID_AMP = 3 A`, `SERIAL_TIMEOUT = 160` (`0.8 s` @ `200 Hz`).
+- **Key Parameters ([`include/config.h`](include/config.h)):** `I_MOT_MAX = 20 A`, `I_DC_MAX = 17 A`, `N_MOT_MAX = 1000 rpm`, `LOCK_ID_AMP = 3 A`, `SERIAL_TIMEOUT = 160` (`0.8 s` @ `200 Hz`).
 
 ---
 
@@ -55,7 +55,7 @@ A serial timeout (`0.8 s`) triggers a safe ramp-down via `OPEN_MODE`.
 
 ## Build & Flash
 
-Built with PlatformIO (`FOC_SPEED` environment in [`platformio.ini`](platformio.ini); sources in `Inc/` and `Src/`, linker script [`STM32F103RCTx_FLASH.ld`](STM32F103RCTx_FLASH.ld)). Flash via ST-Link SWD (`950 kHz`) using [`scripts/upload.py`](scripts/upload.py) (PlatformIO OpenOCD; works on Windows, macOS and Linux):
+Built with PlatformIO (`FOC_SPEED` environment in [`platformio.ini`](platformio.ini); headers in `include/`, sources in `src/`, linker script [`STM32F103RCTx_FLASH.ld`](STM32F103RCTx_FLASH.ld)). Flash via ST-Link SWD (`950 kHz`) using [`scripts/upload.py`](scripts/upload.py) (PlatformIO OpenOCD; works on Windows, macOS and Linux):
 
 ```bash
 # Build firmware
@@ -73,4 +73,4 @@ Released under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later
 
 - Copyright (C) 2026 **phucnv126** (`phucnv126@gmail.com`).
 - Built upon GPLv3-licensed FOC and hoverboard firmware work by **Emanuel FERU** ([EFeru/hoverboard-firmware-hack-FOC](https://github.com/EFeru/hoverboard-firmware-hack-FOC), [EFeru/bldc-motor-control-FOC](https://github.com/EFeru/bldc-motor-control-FOC), Copyright (C) 2019–2022) and **Niklas Fauth**, **Rene Hopf**, **Nico Stute** ([lucysrausch/hoverboard-firmware-hack](https://github.com/lucysrausch/hoverboard-firmware-hack), Copyright (C) 2017–2018).
-- STMicroelectronics HAL/CMSIS headers and startup/system files (`Inc/stm32f1xx_hal_conf.h`, `Inc/stm32f1xx_it.h`, `Src/system_stm32f1xx.c`, and PlatformIO `framework-stm32cubef1`) retain their original **BSD-3-Clause** notices.
+- STMicroelectronics HAL/CMSIS headers and startup/system files (`include/stm32f1xx_hal_conf.h`, `include/stm32f1xx_it.h`, `src/system_stm32f1xx.c`, and PlatformIO `framework-stm32cubef1`) retain their original **BSD-3-Clause** notices.
