@@ -5,6 +5,7 @@ What the ESP32 firmware and the ROS 2 packages share, so the two sides cannot dr
 | | |
 |---|---|
 | [`protocol/`](protocol) | The Jetson <-> ESP32 link protocol: packet format, parser, tests. Start with its README. |
+| [`hover_link/wheels.h`](hover_link/wheels.h) | Wheel speed cap and motor direction, for the ESP32 <-> STM32 link. Plain C, edited by hand. |
 | `config.yaml` | Numbers both sides must agree on: wheel radius, wheel separation, ticks per revolution, baud rate, command timeout. |
 | `config.hpp` (in `protocol/include/uet_amr_protocol/`) | Generated from `config.yaml` by `./amr gen-config`. Do not edit it. |
 

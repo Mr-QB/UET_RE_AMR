@@ -87,6 +87,19 @@ static int16_t hallTickModulo(int16_t m, int16_t n) {
   return (int16_t)(((m % n) + n) % n);
 }
 
+/* Ticks must count up when a wheel rolls the robot forward. A mirrored motor needs its sign
+ * flipped, so follow the same INVERT_*_DIRECTION settings (hover_link/wheels.h) as the commands and speeds. */
+#ifdef INVERT_L_DIRECTION
+#define ODOM_L_SIGN (-1)
+#else
+#define ODOM_L_SIGN 1
+#endif
+#ifdef INVERT_R_DIRECTION
+#define ODOM_R_SIGN (-1)
+#else
+#define ODOM_R_SIGN 1
+#endif
+
 static int16_t hallTickDirection(int16_t prev, int16_t curr) {
   static const int16_t dir_lut[6] = {0, -1, -2, 0, 2, 1};
   return dir_lut[hallTickModulo((int16_t)(prev - curr), 6)];
@@ -182,7 +195,7 @@ void DMA1_Channel1_IRQHandler(void) {
 #ifdef ENABLE_ODOMETRY
   uint8_t encoding  = (uint8_t)((hall_ul << 2) + (hall_vl << 1) + hall_wl);
   int16_t wheel_pos = rtConstP.vec_hallToPos_Value[encoding];
-  odom_l            = hallTickModulo((int16_t)(odom_l + hallTickDirection(wp_l_prev, wheel_pos)), ODOM_TICKS_MAX);
+  odom_l            = hallTickModulo((int16_t)(odom_l + ODOM_L_SIGN * hallTickDirection(wp_l_prev, wheel_pos)), ODOM_TICKS_MAX);
   wp_l_prev         = wheel_pos;
 #endif
 
@@ -211,7 +224,7 @@ void DMA1_Channel1_IRQHandler(void) {
 #ifdef ENABLE_ODOMETRY
   encoding  = (uint8_t)((hall_ur << 2) + (hall_vr << 1) + hall_wr);
   wheel_pos = rtConstP.vec_hallToPos_Value[encoding];
-  odom_r    = hallTickModulo((int16_t)(odom_r - hallTickDirection(wp_r_prev, wheel_pos)), ODOM_TICKS_MAX);
+  odom_r    = hallTickModulo((int16_t)(odom_r + ODOM_R_SIGN * hallTickDirection(wp_r_prev, wheel_pos)), ODOM_TICKS_MAX);
   wp_r_prev = wheel_pos;
 #endif
 

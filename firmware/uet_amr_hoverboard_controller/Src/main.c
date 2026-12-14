@@ -169,6 +169,12 @@ int main(void) {
       if (__HAL_DMA_GET_COUNTER(huart2.hdmatx) == 0U) {
         int16_t spdR = rtY_Right.n_mot;
         int16_t spdL = rtY_Left.n_mot;
+      #ifdef INVERT_L_DIRECTION
+        spdL = -spdL;
+      #endif
+      #ifdef INVERT_R_DIRECTION
+        spdR = -spdR;
+      #endif
         Feedback.start       = (uint16_t)SERIAL_START_FRAME;
         Feedback.speedR_meas = spdR;
         Feedback.speedL_meas = spdL;
