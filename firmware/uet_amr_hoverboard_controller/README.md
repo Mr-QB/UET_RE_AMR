@@ -55,9 +55,9 @@ A serial timeout (`0.8 s`) triggers a safe ramp-down via `OPEN_MODE`.
 
 ## Build & Flash
 
-Built with PlatformIO (`FOC_SPEED` environment in [`platformio.ini`](platformio.ini); sources in `Inc/` and `Src/`, linker script [`STM32F103RCTx_FLASH.ld`](STM32F103RCTx_FLASH.ld)). Flash via ST-Link SWD (`950 kHz`) using [`scripts/upload.ps1`](scripts/upload.ps1) (PlatformIO OpenOCD):
+Built with PlatformIO (`FOC_SPEED` environment in [`platformio.ini`](platformio.ini); sources in `Inc/` and `Src/`, linker script [`STM32F103RCTx_FLASH.ld`](STM32F103RCTx_FLASH.ld)). Flash via ST-Link SWD (`950 kHz`) using [`scripts/upload.py`](scripts/upload.py) (PlatformIO OpenOCD; works on Windows, macOS and Linux):
 
-```powershell
+```bash
 # Build firmware
 pio run
 
