@@ -27,8 +27,8 @@ ekf_filter_node:
     # (carried over from the old setup, where two 4.2 m/s samples got through in a field test).
     odom0_twist_rejection_threshold: 5.0
 
-    # The D435i gyro, yaw rate only.
-    imu0: /camera/camera/imu
+    # Bias-corrected D435i gyro, yaw rate only.
+    imu0: /imu/corrected
     imu0_config: [
       false, false, false,
       false, false, false,
