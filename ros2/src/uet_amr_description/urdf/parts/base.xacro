@@ -2,12 +2,6 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
     <xacro:macro name="base" params="mass origin_xyz ixx iyy izz ixy iyz ixz mesh_file mesh_scale">
         <link name="base_link">
-            <inertial>
-                <origin xyz="${origin_xyz}" rpy="0 0 0"/>
-                <mass value="${mass}"/>
-                <inertia ixx="${ixx}" iyy="${iyy}" izz="${izz}" ixy="${ixy}" iyz="${iyz}" ixz="${ixz}"/>
-            </inertial>
-
             <visual>
                 <origin xyz="0 0 0" rpy="0 0 0"/>
                 <geometry>
@@ -23,5 +17,18 @@
                 </geometry>
             </collision>
         </link>
+
+        <!-- KDL ignores inertia on the root link and warns, so the mass sits on a child link. -->
+        <link name="base_inertia">
+            <inertial>
+                <origin xyz="${origin_xyz}" rpy="0 0 0"/>
+                <mass value="${mass}"/>
+                <inertia ixx="${ixx}" iyy="${iyy}" izz="${izz}" ixy="${ixy}" iyz="${iyz}" ixz="${ixz}"/>
+            </inertial>
+        </link>
+        <joint name="base_inertia_joint" type="fixed">
+            <parent link="base_link"/>
+            <child link="base_inertia"/>
+        </joint>
     </xacro:macro>
 </robot>
