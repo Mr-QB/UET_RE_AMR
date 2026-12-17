@@ -13,8 +13,8 @@ ROUTER_COMMAND='exec ros2 run rmw_zenoh_cpp rmw_zenohd'
 
 # --- Host quirks the container has to work around ---
 
-# The container runs as the host user, so it needs the host's GPU device groups.
-gpu_group_ids() { getent group video render | cut -d: -f3 | sort -u; }
+# The container runs as the host user, so it needs the host's GPU device groups and `input` (gamepads).
+device_group_ids() { getent group video render input | cut -d: -f3 | sort -u; }
 
 # The NVIDIA runtime injects the host's driver libraries at the host's own path. On Arch-style hosts
 # (CachyOS) that is /usr/lib, but the image's older copies in /usr/lib/x86_64-linux-gnu win the linker
@@ -34,7 +34,7 @@ container_fingerprint() {
   image_layers=$(docker image inspect -f '{{json .RootFS.Layers}}' "$IMAGE_NAME" | sha256sum | cut -c1-12)
   env_file=$(sha256sum < "$ENV_FILE" | cut -c1-8)
   options=$(sha256sum < "${BASH_SOURCE[0]}" | cut -c1-8)    # this file: changing the run options recreates the container
-  gpu_groups=$(gpu_group_ids | paste -sd,)
+  gpu_groups=$(device_group_ids | paste -sd,)
   host_driver_libs_in_usr_lib && usr_lib=1
   echo "image:$image_layers env:$env_file options:$options groups:$gpu_groups usrlib:$usr_lib"
 }
@@ -76,7 +76,7 @@ start_container() {
   )
 
   local group_id
-  for group_id in $(gpu_group_ids); do options+=(--group-add "$group_id"); done
+  for group_id in $(device_group_ids); do options+=(--group-add "$group_id"); done
 
   host_driver_libs_in_usr_lib && options+=(-e LD_LIBRARY_PATH=/usr/lib)
 

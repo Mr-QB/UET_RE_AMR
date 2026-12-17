@@ -1,0 +1,28 @@
+# Gamepad teleop (PS5 pad over Linux hid-playstation: axis 0/1 = left stick x/y, button 4 = L1).
+# Button numbers depend on the pad and driver: check with `ros2 topic echo /joy` before driving a new one.
+joy_node:
+  ros__parameters:
+    device_id: 0  # first gamepad; change if the host has several
+    deadzone: 0.1
+    # Re-publish the last state at 20 Hz so the held command does not lapse between pad events.
+    autorepeat_rate: 20.0
+
+teleop_twist_joy_node:
+  ros__parameters:
+    # Deadman: the robot moves only while L1 is held and stops when it is released.
+    require_enable_button: true
+    enable_button: 4
+
+    axis_linear:
+      x: 1  # left stick, forward/back
+    scale_linear:
+      x: 0.2  # m/s at full deflection; low on purpose, below the 0.7 m/s controller limit
+
+    axis_angular:
+      yaw: 0  # left stick, left/right
+    scale_angular:
+      yaw: 0.4  # rad/s at full deflection
+
+    # diff_drive_controller takes TwistStamped in Jazzy.
+    publish_stamped_twist: true
+    frame: base_link

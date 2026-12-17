@@ -1,4 +1,4 @@
-"""Whole robot: base, lidar and depth camera."""
+"""Whole robot: base, lidar and depth camera. Gamepad teleop on by default, optional Foxglove."""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
@@ -44,6 +44,11 @@ def generate_launch_description():
             default_value='false',
             description='Stream the topics to Foxglove',
         ),
+        DeclareLaunchArgument(
+            'teleop',
+            default_value='true',
+            description='Drive with the gamepad (hold L1); the pad overrides navigation',
+        ),
         include(
             'uet_amr_base',
             'base.launch.py',
@@ -64,6 +69,11 @@ def generate_launch_description():
             'uet_amr_bringup',
             'depth.launch.py',
             condition=UnlessCondition(LaunchConfiguration('sim')),
+        ),
+        include(
+            'uet_amr_teleop',
+            'teleop.launch.py',
+            condition=IfCondition(LaunchConfiguration('teleop')),
         ),
         include(
             'uet_amr_bringup',

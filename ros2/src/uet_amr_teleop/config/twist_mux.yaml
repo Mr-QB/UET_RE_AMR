@@ -1,0 +1,13 @@
+# Who drives the motors. The highest priority input that published within its timeout wins.
+twist_mux:
+  ros__parameters:
+    use_stamped: true  # diff_drive_controller takes TwistStamped
+    topics:
+      gamepad:
+        topic: cmd_vel_joy
+        timeout: 0.5
+        priority: 100
+      navigation:  # nothing publishes this yet; Nav2 must be remapped here, not to the controller
+        topic: cmd_vel_nav
+        timeout: 0.5
+        priority: 10
