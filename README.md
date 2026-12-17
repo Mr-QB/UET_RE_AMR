@@ -36,7 +36,7 @@ cd UET_RE_AMR
 
 Add `foxglove:=true` to watch the robot from [Foxglove](https://foxglove.dev) on another machine: open a connection to `ws://<robot-ip>:8765`. It is view-only. Change the port with `foxglove_port:=<port>`.
 
-Gamepad teleop starts with the robot: hold L2 and push the left stick (0.2 m/s and 0.4 rad/s at full deflection). Releasing L2 stops the robot. The pad overrides navigation through `twist_mux`, so anything else that drives the robot must publish to `/cmd_vel_nav`; control returns to it 0.5 s after L2 is released. Turn teleop off with `teleop:=false`. Speeds, buttons and priorities are in `ros2/src/uet_amr_teleop/config/`.
+Gamepad teleop starts with the robot: hold L2 and push the left stick (0.5 m/s and 0.4 rad/s at full deflection). Releasing L2 stops the robot. The pad overrides navigation through `twist_mux`, so anything else that drives the robot must publish to `/cmd_vel_nav`; control returns to it 0.5 s after L2 is released. Turn teleop off with `teleop:=false`. Speeds, buttons and priorities are in `ros2/src/uet_amr_teleop/config/`.
 
 Other commands: `./amr doctor` (check requirements), `./amr shell` (open a shell in the container), `./amr gen-config` (after editing `common/config.yaml`), `./amr down` (remove it), `./amr` (usage).
 
