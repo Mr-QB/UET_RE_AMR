@@ -47,7 +47,7 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'teleop',
             default_value='true',
-            description='Drive with the gamepad (hold L1); the pad overrides navigation',
+            description='Drive with the gamepad (hold L2); the pad overrides navigation',
         ),
         include(
             'uet_amr_base',

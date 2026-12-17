@@ -1,9 +1,4 @@
-"""Gamepad teleop: hold L1 to drive with the left stick. Releasing L1 stops the robot.
-
-The pad and navigation both go through twist_mux, which lets the pad win. Runs as part of
-bringup.launch.py (`teleop:=false` turns it off), or on its own alongside a bringup started that
-way.
-"""
+"""Gamepad teleop: hold L2 and push the left stick. The pad overrides navigation."""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
