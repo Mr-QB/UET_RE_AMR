@@ -25,6 +25,7 @@ def generate_launch_description():
             parameters=[{
                 'port': LaunchConfiguration('foxglove_port'),
                 'address': '0.0.0.0',
+                'max_qos_depth': 300,  # the default of 25 is too small for /tf
                 # View-only; `assets` serves the URDF meshes.
                 'capabilities': ['connectionGraph', 'assets'],
                 'use_sim_time': LaunchConfiguration('sim'),
