@@ -21,7 +21,6 @@ def generate_launch_description():
             default_value='false',
             description='Use /clock instead of wall time',
         ),
-        # Subtracts the gyro's at-rest bias, learned while the wheels are stopped.
         Node(
             package='uet_amr_base',
             executable='imu_bias_corrector',

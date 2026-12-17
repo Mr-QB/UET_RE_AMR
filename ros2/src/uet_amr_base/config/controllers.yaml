@@ -26,8 +26,7 @@ diff_drive_controller:
     publish_rate: 50.0
     open_loop: false
     position_feedback: true  # the hardware reports wheel positions
-    # [vx, vy, vz, vroll, vpitch, vyaw]. Left at zero, the EKF trusts the wheels' turn rate and nearly
-    # ignores the gyro.
+    # At zero the EKF all but ignores the gyro.
     twist_covariance_diagonal: [0.001, 0.0, 0.0, 0.0, 0.0, 0.01]
     cmd_vel_timeout: 0.5  # s; the base stops this long after the last velocity command
 

@@ -1,12 +1,7 @@
 /**
  * @file imu_bias_corrector.cpp
- * @brief Removes the gyro's at-rest bias from the IMU stream before the EKF integrates it.
- *
- * The D435i gyro does not read zero at rest, and the EKF integrates that into heading drift. The
- * bias of each axis is estimated with a slow low-pass filter, only while the robot is known to be
- * still: fresh wheel odometry reports no motion and the gyro itself is quiet. It is frozen whenever
- * the robot moves (or the wheels spin, which odometry reports as motion), so rotation is not
- * learned as bias.
+ * @brief Removes the gyro's at-rest bias, learned only while odometry and gyro both show no motion,
+ * so rotation is never taken for bias.
  */
 
 #include <algorithm>
@@ -27,13 +22,13 @@ class ImuBiasCorrector : public rclcpp::Node {
     const auto imu_out = declare_parameter<std::string>("imu_out", "imu/corrected");
     const auto odom_topic =
         declare_parameter<std::string>("odom_topic", "diff_drive_controller/odom");
-    still_lin_ = declare_parameter<double>("still_lin_mps", 0.003);    // wheel odometry below these
-    still_ang_ = declare_parameter<double>("still_ang_rps", 0.004);    // speeds counts as still
-    odom_timeout_ = declare_parameter<double>("odom_timeout_s", 0.5);  // older: assume moving
-    hold_ = declare_parameter<double>("still_hold_s", 1.0);      // still this long before learning
-    quiet_ = declare_parameter<double>("gyro_quiet_rps", 0.02);  // reject samples that show motion
-    tau_ = declare_parameter<double>("tau_s", 8.0);              // bias low-pass time constant
-    seed_s_ = declare_parameter<double>("initial_bias_s", 2.0);  // first still time seeds the bias
+    still_lin_ = declare_parameter<double>("still_lin_mps", 0.003);
+    still_ang_ = declare_parameter<double>("still_ang_rps", 0.004);
+    odom_timeout_ = declare_parameter<double>("odom_timeout_s", 0.5);
+    hold_ = declare_parameter<double>("still_hold_s", 1.0);
+    quiet_ = declare_parameter<double>("gyro_quiet_rps", 0.02);
+    tau_ = declare_parameter<double>("tau_s", 8.0);
+    seed_s_ = declare_parameter<double>("initial_bias_s", 2.0);
 
     pub_ = create_publisher<sensor_msgs::msg::Imu>(imu_out, rclcpp::SensorDataQoS());
     imu_sub_ = create_subscription<sensor_msgs::msg::Imu>(
@@ -82,7 +77,7 @@ class ImuBiasCorrector : public rclcpp::Node {
     const bool still = odomIsFresh(now) && still_since_ && now - *still_since_ >= hold_ && quiet;
     if (still && dt > 0.0) {
       double a;
-      if (seeded_time_ < seed_s_) {  // fast start: running mean over the first seconds of stillness
+      if (seeded_time_ < seed_s_) {  // running mean for a fast start
         seeded_time_ += dt;
         a = dt / std::max(seeded_time_, dt);
       } else {
@@ -93,8 +88,8 @@ class ImuBiasCorrector : public rclcpp::Node {
       }
       if (now - last_log_ > 20.0) {
         last_log_ = now;
-        RCLCPP_INFO(get_logger(), "gyro bias (rad/s): x=%.5f y=%.5f z=%.5f", bias_[0], bias_[1],
-                    bias_[2]);
+        RCLCPP_DEBUG(get_logger(), "gyro bias (rad/s): x=%.5f y=%.5f z=%.5f", bias_[0], bias_[1],
+                     bias_[2]);
       }
     }
 
