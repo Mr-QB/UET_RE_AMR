@@ -38,6 +38,31 @@ Add `foxglove:=true` to watch the robot from [Foxglove](https://foxglove.dev) on
 
 Gamepad teleop starts with the robot: hold L2 and push the left stick (0.5 m/s and 0.8 rad/s at full deflection). Releasing L2 stops the robot. The pad overrides navigation through `twist_mux`, so anything else that drives the robot must publish to `/cmd_vel_nav`; control returns to it 0.5 s after L2 is released. Turn teleop off with `teleop:=false`. Speeds, buttons and priorities are in `ros2/src/uet_amr_teleop/config/`.
 
+### Navigation
+
+With bringup running, start Nav2 on a saved map (made with `slam.launch.py` and `save_map.launch.py`):
+
+```bash
+./amr run ros2 launch uet_amr_navigation navigation.launch.py map:=/workspaces/isaac_ros-dev/maps/304_gd2.yaml rviz:=true
+```
+
+In RViz, set where the robot is with *2D Pose Estimate*, then send a *Nav2 Goal*. Holding L2 takes over from Nav2 at any time.
+
+### Simulation
+
+Nav2 can be tested in [Isaac Sim](https://catalog.ngc.nvidia.com/orgs/nvidia/containers/isaac-sim) on a PC with an NVIDIA GPU. The sim uses its own ROS domain and middleware, so it cannot drive a real robot.
+
+```bash
+scripts/sim/isaac.sh --obstacle     # terminal 1; add --gui to watch
+scripts/sim/ros.sh ros2 launch uet_amr_bringup bringup.launch.py sim:=true          # terminal 2
+scripts/sim/ros.sh python3 /workspaces/scripts/sim/make_map.py /workspaces/isaac_ros-dev/maps
+scripts/sim/ros.sh ros2 launch uet_amr_navigation navigation.launch.py sim:=true \
+  map:=/workspaces/isaac_ros-dev/maps/sim_room.yaml                                  # terminal 3
+scripts/sim/ros.sh python3 /workspaces/scripts/sim/test_nav2.py --obstacle           # terminal 4
+```
+
+Restart all of them together: the robot stack cannot follow sim time jumping back.
+
 Other commands: `./amr doctor` (check requirements), `./amr shell` (open a shell in the container), `./amr gen-config` (after editing `common/config.yaml`), `./amr down` (remove it), `./amr` (usage).
 
 ---
@@ -53,6 +78,8 @@ UET_RE_AMR/
 │   ├── uet_amr_bringup/      # top-level bringup: the base + RPLIDAR A3 + RealSense D435i
 │   ├── uet_amr_description/  # URDF/xacro of the robot
 │   ├── uet_amr_hardware/     # ros2_control plugin that talks to the ESP32
+│   ├── uet_amr_navigation/   # SLAM, map saving and Nav2
+│   ├── uet_amr_teleop/       # gamepad teleop and the mux that shares the motors with Nav2
 │   └── uet_amr_protocol      # symlink to common/protocol/
 ├── firmware/
 │   ├── uet_amr_hoverboard_controller/  # STM32 motor control & wheel odometry firmware

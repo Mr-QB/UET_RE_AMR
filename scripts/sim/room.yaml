@@ -1,0 +1,17 @@
+# The test room, shared by the sim, the map generator and the navigation test.
+# Each box is [centre x, centre y, size x, size y] in metres. The robot spawns at the origin facing +x.
+boxes:
+  wall_north: [2.0, 4.1, 10.4, 0.2]
+  wall_south: [2.0, -4.1, 10.4, 0.2]
+  wall_east: [7.1, 0.0, 0.2, 8.0]
+  wall_west: [-3.1, 0.0, 0.2, 8.0]
+  # A partition with a 0.9 m doorway between y = -0.35 and 0.55.
+  partition_north: [4.2, 2.275, 0.2, 3.45]
+  partition_south: [4.2, -2.175, 0.2, 3.65]
+  box_a: [3.0, 1.5, 1.0, 1.0]
+  box_b: [1.0, -2.5, 0.6, 2.0]
+  box_c: [5.0, -1.5, 0.8, 0.8]
+
+# Only spawned with --obstacle, and never drawn on the map: the costmaps have to find it.
+unmapped:
+  crate: [2.0, -0.1, 0.4, 0.4]
