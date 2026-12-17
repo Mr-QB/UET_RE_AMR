@@ -2,7 +2,7 @@
 <package format="3">
   <name>uet_amr_navigation</name>
   <version>0.1.0</version>
-  <description>SLAM (slam_toolbox) and map saving for the UET AMR.</description>
+  <description>SLAM, map saving and Nav2 navigation for the UET AMR.</description>
   <maintainer email="uet-amr@example.com">UET Robotics</maintainer>
   <license>MIT</license>
 
@@ -10,7 +10,21 @@
 
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
+  <exec_depend>nav2_amcl</exec_depend>
+  <exec_depend>nav2_behaviors</exec_depend>
+  <exec_depend>nav2_bt_navigator</exec_depend>
+  <exec_depend>nav2_collision_monitor</exec_depend>
+  <exec_depend>nav2_controller</exec_depend>
+  <exec_depend>nav2_costmap_2d</exec_depend>
+  <exec_depend>nav2_lifecycle_manager</exec_depend>
   <exec_depend>nav2_map_server</exec_depend>
+  <exec_depend>nav2_planner</exec_depend>
+  <exec_depend>nav2_regulated_pure_pursuit_controller</exec_depend>
+  <exec_depend>nav2_rviz_plugins</exec_depend>
+  <exec_depend>nav2_simple_commander</exec_depend>
+  <exec_depend>nav2_smac_planner</exec_depend>
+  <exec_depend>nav2_velocity_smoother</exec_depend>
+  <exec_depend>rviz2</exec_depend>
   <exec_depend>slam_toolbox</exec_depend>
 
   <export>

@@ -73,7 +73,10 @@ def generate_launch_description():
         include(
             'uet_amr_teleop',
             'teleop.launch.py',
-            condition=IfCondition(LaunchConfiguration('teleop')),
+            launch_arguments={
+                'gamepad': LaunchConfiguration('teleop'),
+                'sim': LaunchConfiguration('sim'),
+            }.items(),
         ),
         include(
             'uet_amr_bringup',

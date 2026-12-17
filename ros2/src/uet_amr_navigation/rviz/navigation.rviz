@@ -1,0 +1,44 @@
+# Set the start pose with "2D Pose Estimate", then send goals with "Nav2 Goal".
+Panels:
+  - {Class: rviz_common/Displays, Name: Displays}
+  - {Class: nav2_rviz_plugins/Navigation 2, Name: Navigation 2}
+Visualization Manager:
+  Global Options:
+    Fixed Frame: map
+  Displays:
+    - Class: rviz_default_plugins/Map
+      Name: Map
+      Enabled: true
+      Topic: {Value: /map, Durability Policy: Transient Local}
+    - Class: rviz_default_plugins/Map
+      Name: Global costmap
+      Enabled: true
+      Alpha: 0.5
+      Color Scheme: costmap
+      Topic: {Value: /global_costmap/costmap, Durability Policy: Transient Local}
+    - Class: rviz_default_plugins/LaserScan
+      Name: Scan
+      Enabled: true
+      Size (m): 0.03
+      Topic: {Value: /scan, Reliability Policy: Best Effort}
+    - Class: rviz_default_plugins/Path
+      Name: Plan
+      Enabled: true
+      Topic: {Value: /plan}
+    - Class: rviz_default_plugins/Polygon
+      Name: Footprint
+      Enabled: true
+      Topic: {Value: /local_costmap/published_footprint}
+    - Class: rviz_default_plugins/RobotModel
+      Name: Robot
+      Enabled: true
+      Description Topic: {Value: /robot_description, Durability Policy: Transient Local}
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/SetInitialPose
+      Topic: {Value: /initialpose}
+    - Class: nav2_rviz_plugins/GoalTool
+  Views:
+    Current:
+      Class: rviz_default_plugins/TopDownOrtho
+      Scale: 70
