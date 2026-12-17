@@ -2,11 +2,15 @@
 <package format="3">
   <name>uet_amr_base</name>
   <version>0.1.0</version>
-  <description>The UET AMR base: controllers and the robot_localization EKF, started on top of the ESP32 hardware plugin.</description>
+  <description>The UET AMR base: controllers, IMU bias correction and the robot_localization EKF, started on top of the ESP32 hardware plugin.</description>
   <maintainer email="uet-amr@example.com">UET Robotics</maintainer>
   <license>MIT</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <depend>nav_msgs</depend>
+  <depend>rclcpp</depend>
+  <depend>sensor_msgs</depend>
 
   <exec_depend>controller_manager</exec_depend>
   <exec_depend>diff_drive_controller</exec_depend>

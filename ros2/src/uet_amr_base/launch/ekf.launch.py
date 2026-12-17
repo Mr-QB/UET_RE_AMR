@@ -1,4 +1,4 @@
-"""EKF: wheel odometry + IMU -> /odometry/filtered and odom -> base_link."""
+"""EKF: wheel odometry + bias-corrected IMU -> /odometry/filtered and odom -> base_link."""
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -20,6 +20,13 @@ def generate_launch_description():
             'use_sim_time',
             default_value='false',
             description='Use /clock instead of wall time',
+        ),
+        # Subtracts the gyro's at-rest bias, learned while the wheels are stopped.
+        Node(
+            package='uet_amr_base',
+            executable='imu_bias_corrector',
+            parameters=[{'use_sim_time': LaunchConfiguration('use_sim_time')}],
+            output='screen',
         ),
         Node(
             package='robot_localization',

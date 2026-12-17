@@ -47,7 +47,7 @@ UET_RE_AMR/
 ├── amr          # setup / build / run the robot software in Docker
 ├── common/      # shared by the ESP32 firmware and ROS 2: config.yaml and the link protocol
 ├── ros2/src/
-│   ├── uet_amr_base/         # base launch: controllers + EKF, on top of the description and the ESP32 plugin
+│   ├── uet_amr_base/         # base launch: controllers, IMU bias fix + EKF, on top of the description and the ESP32 plugin
 │   ├── uet_amr_bringup/      # top-level bringup: the base + RPLIDAR A3 + RealSense D435i
 │   ├── uet_amr_description/  # URDF/xacro of the robot
 │   ├── uet_amr_hardware/     # ros2_control plugin that talks to the ESP32
