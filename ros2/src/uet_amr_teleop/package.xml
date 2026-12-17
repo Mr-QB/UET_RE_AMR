@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>uet_amr_teleop</name>
+  <version>0.1.0</version>
+  <description>Gamepad teleop for the UET AMR and the priority mux that shares the motors with navigation.</description>
+  <maintainer email="uet-amr@example.com">UET Robotics</maintainer>
+  <license>MIT</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>joy</exec_depend>
+  <exec_depend>teleop_twist_joy</exec_depend>
+  <exec_depend>twist_mux</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>
