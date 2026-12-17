@@ -18,7 +18,7 @@ teleop_twist_joy_node:
     axis_angular:
       yaw: 0
     scale_angular:
-      yaw: 0.4  # rad/s
+      yaw: 0.8  # rad/s
 
     publish_stamped_twist: true
     frame: base_link
